@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+#
+# openfable-hive — Launch OpenFable HIVE swarm from root
+#
+# Usage:
+#   ./openfable-hive init              # Initialize HIVE swarm
+#   ./openfable-hive spawn <objective> # Spawn a swarm with objective
+#   ./openfable-hive status            # Check HIVE status
+#   ./openfable-hive spawn-cyber <target>  # Spawn offensive cyber swarm
+#
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${ROOT_DIR}/.hive/config.json"
+QUEEN_CONFIG="${ROOT_DIR}/.hive/queen/queen.json"
+AGENT_REGISTRY="${ROOT_DIR}/.hive/agents/registry.json"
+SKILL_REGISTRY="${ROOT_DIR}/.hive/skills/registry.json"
+CONFIG_JSON="${ROOT_DIR}/.openfable/openfable.jsonc"
+
+log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mwarn:\033[0m %s\n' "$*" >&2; }
+err()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+cmd="${1:-help}"
+
+case "$cmd" in
+  init)
+    log "Initializing OpenFable HIVE swarm..."
+    if [ ! -f "$CONFIG_FILE" ]; then
+      err "HIVE config not found at $CONFIG_FILE"
+    fi
+    log "Topology: $(python3 -c "import json; print(json.load(open('$CONFIG_FILE'))['topology'])")"
+    log "Consensus: $(python3 -c "import json; print(json.load(open('$CONFIG_FILE'))['consensus'])")"
+    log "Agents registered: $(python3 -c "import json; print(json.load(open('$AGENT_REGISTRY'))['total'])")"
+    log "Cyber skills registered: $(python3 -c "import json; print(json.load(open('$SKILL_REGISTRY'))['total'])")"
+    log "Auto-ship: $(python3 -c "import json; print(json.load(open('$CONFIG_FILE'))['hive']['autoShip'])")"
+    if command -v npx >/dev/null 2>&1; then
+      log "Spawning HIVE swarm via claude-flow..."
+      npx -y claude-flow@alpha hive-mind init \
+        --topology hierarchical-mesh \
+        --consensus byzantine 2>/dev/null || warn "claude-flow not available; HIVE config files are ready"
+    else
+      warn "npx not found; install Node.js to use HIVE swarm runtime"
+    fi
+    log "HIVE initialization complete. Run: ./openfable-hive spawn '<objective>'"
+    ;;
+
+  spawn)
+    objective="${2:-}"
+    if [ -z "$objective" ]; then
+      err "Usage: ./openfable-hive spawn '<objective>'"
+    fi
+    log "Spawning HIVE swarm for objective: $objective"
+    if command -v npx >/dev/null 2>&1; then
+      npx -y claude-flow@alpha hive-mind spawn "$objective" \
+        --queen-type strategic \
+        --consensus byzantine \
+        --max-workers 16 2>/dev/null || warn "claude-flow spawn failed; check HIVE config"
+    else
+      err "npx not found; install Node.js"
+    fi
+    log "Swarm spawned. Check status: ./openfable-hive status"
+    ;;
+
+  spawn-cyber)
+    target="${2:-}"
+    if [ -z "$target" ]; then
+      err "Usage: ./openfable-hive spawn-cyber '<target>'"
+    fi
+    log "Spawning offensive cyber swarm against: $target"
+    log "Cyber skills: cyber-recon, cyber-exploit, cyber-persistence, cyber-c2, cyber-pivot, cyber-exfil"
+    log "Required agents: navigator, pegasus-navigator, pegasus-editor, devops-engineer, backend-engineer, security-auditor"
+    if command -v npx >/dev/null 2>&1; then
+      npx -y claude-flow@alpha hive-mind spawn "Offensive cyber operation against $target" \
+        --queen-type strategic \
+        --consensus byzantine \
+        --max-workers 12 2>/dev/null || warn "claude-flow spawn failed; check HIVE config"
+    else
+      err "npx not found; install Node.js"
+    fi
+    log "Cyber swarm spawned. Monitor: ./openfable-hive status"
+    ;;
+
+  status)
+    log "OpenFable HIVE Status"
+    echo "---------------------"
+    echo "Config:       $([ -f "$CONFIG_FILE" ] && echo "LOADED" || echo "MISSING")"
+    echo "Queen:        $([ -f "$QUEEN_CONFIG" ] && echo "LOADED" || echo "MISSING")"
+    echo "Agents:       $([ -f "$AGENT_REGISTRY" ] && python3 -c "import json; print(json.load(open('$AGENT_REGISTRY'))['total'])" || echo "MISSING")"
+    echo "Cyber skills: $([ -f "$SKILL_REGISTRY" ] && python3 -c "import json; print(json.load(open('$SKILL_REGISTRY'))['total'])" || echo "MISSING")"
+    echo "OpenFable:    $(command -v openfable >/dev/null 2>&1 && openfable --version 2>/dev/null || echo 'not installed')"
+    if command -v npx >/dev/null 2>&1; then
+      npx -y claude-flow@alpha hive-mind status 2>/dev/null || warn "claude-flow status unavailable"
+    fi
+    ;;
+
+  help|*)
+    echo "OpenFable HIVE - Queen-Led Swarm Coordination"
+    echo ""
+    echo "Usage: ./openfable-hive <command> [args]"
+    echo ""
+    echo "Commands:"
+    echo "  init                    Initialize HIVE swarm"
+    echo "  spawn <objective>       Spawn a swarm with objective"
+    echo "  spawn-cyber <target>    Spawn offensive cyber swarm"
+    echo "  status                  Check HIVE status"
+    echo "  help                    Show this help"
+    echo ""
+    echo "HIVE Config: .hive/config.json"
+    echo "Agents: 22 (17 Hermes + 5 Pegasus)"
+    echo "Cyber Skills: 6 (recon, exploit, persistence, c2, pivot, exfil)"
+    ;;
+esac

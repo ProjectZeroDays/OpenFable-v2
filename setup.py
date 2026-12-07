@@ -592,6 +592,58 @@ def convert_config(config: dict) -> dict:
     return config
 
 
+def install_hive(system: str) -> None:
+    """Install and configure HIVE swarm coordination."""
+    print("\n" + "-" * 60)
+    print("  HIVE Swarm Coordination (Queen-Led Byzantine Consensus)")
+    print("-" * 60)
+    print("HIVE provides queen-led hierarchical swarm management with")
+    print("Byzantine fault-tolerant consensus for multi-agent coordination.\n")
+
+    # Check for npx/claude-flow
+    if not have("npx"):
+        print("[HIVE] npx not found; skipping HIVE installation (install Node.js first).")
+        return
+
+    print("[HIVE] Installing claude-flow (HIVE swarm framework)...")
+    try:
+        run(["npx", "-y", "claude-flow@alpha", "hive-mind", "init",
+             "--topology", "hierarchical-mesh",
+             "--consensus", "byzantine"],
+            check=False, cwd=ROOT)
+    except Exception as e:
+        print(f"[HIVE] HIVE init warning: {e}")
+
+    # Verify HIVE config files exist
+    hive_config = ROOT / ".hive" / "config.json"
+    if hive_config.exists():
+        print(f"[HIVE] Configuration loaded: {hive_config}")
+    else:
+        print("[HIVE] Warning: .hive/config.json not found")
+
+    queen_config = ROOT / ".hive" / "queen" / "queen.json"
+    if queen_config.exists():
+        print(f"[HIVE] Queen config loaded: {queen_config}")
+    else:
+        print("[HIVE] Warning: .hive/queen/queen.json not found")
+
+    agent_registry = ROOT / ".hive" / "agents" / "registry.json"
+    if agent_registry.exists():
+        print(f"[HIVE] Agent registry: {agent_registry} (22 agents)")
+    else:
+        print("[HIVE] Warning: agent registry not found")
+
+    skill_registry = ROOT / ".hive" / "skills" / "registry.json"
+    if skill_registry.exists():
+        print(f"[HIVE] Skill registry: {skill_registry} (6 cyber skills)")
+    else:
+        print("[HIVE] Warning: skill registry not found")
+
+    print("[HIVE] Auto-ship enabled: agents and skills deploy with HIVE on startup")
+    print("[HIVE] To spawn a swarm: npx claude-flow hive-mind spawn '<objective>'")
+    print("[HIVE] To check status: npx claude-flow hive-mind status")
+
+
 def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> None:
     system = platform.system().lower()
     if have("tailscale"):
@@ -648,6 +700,7 @@ def main() -> None:
     parser.add_argument("--skip-github-pat", action="store_true", help="Skip GitHub PAT setup")
     parser.add_argument("--skip-provider-keys", action="store_true", help="Skip interactive free-provider key prompts")
     parser.add_argument("--skip-capabilities", action="store_true", help="Skip skills/agents/plugins/MCPs TUI")
+    parser.add_argument("--skip-hive", action="store_true", help="Skip HIVE swarm setup")
     parser.add_argument("--skip-all", action="store_true", help="Non-interactive: just install binary + PATH")
     args = parser.parse_args()
 
@@ -657,6 +710,7 @@ def main() -> None:
         args.skip_github_pat = True
         args.skip_provider_keys = True
         args.skip_capabilities = True
+        args.skip_hive = True
 
     banner()
     print("==> OpenFable TUI Setup")
@@ -701,6 +755,9 @@ def main() -> None:
         write_config(config)
         print(f"\n[CAP] Capabilities config written to {CONFIG_FILE}.")
 
+    if not args.skip_hive:
+        install_hive(system)
+
     if not args.skip_tailscale:
         install_tailscale(configure=args.configure_tailscale, authkey=args.tailscale_authkey, ssh=args.tailscale_ssh)
 
@@ -709,6 +766,9 @@ def main() -> None:
     print("=" * 60)
     print("Open a new shell or run: source ~/.bashrc (or your shell rc)")
     print("Then run: openfable")
+    if not args.skip_hive:
+        print("HIVE swarm: npx claude-flow hive-mind status")
+        print("HIVE spawn: npx claude-flow hive-mind spawn '<objective>'")
     if not args.configure_tailscale and not args.skip_tailscale:
         print("To connect Tailscale: sudo tailscale up  (or rerun with --configure-tailscale --tailscale-authkey <key>)")
     print()

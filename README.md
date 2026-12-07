@@ -316,6 +316,7 @@ python3 setup.py --skip-tailscale              # don't install/configure Tailsca
 python3 setup.py --skip-provider-keys          # skip free-provider API key prompts
 python3 setup.py --skip-github-pat             # skip GitHub PAT setup
 python3 setup.py --skip-capabilities           # skip skills/agents/plugins/MCPs TUI
+python3 setup.py --skip-hive                   # skip HIVE swarm setup
 python3 setup.py --configure-tailscale --tailscale-authkey "$TAILSCALE_AUTHKEY"
 python3 setup.py --github-pat "$GITHUB_PAT"    # supply PAT non-interactively
 ```
@@ -398,17 +399,34 @@ OpenFable ships with multiple graphical frontends:
 
 See the **Screenshots** section above for APK, Desktop EXE, and Web UI previews.
 
-### Capabilities (skills, agents, plugins, MCPs)
+### Capabilities (skills, agents, plugins, MCPs, HIVE)
 
 `~/.openfable/openfable.jsonc` is pre-configured with:
 
-- **Skills** (17): migrate, audit, release, agent-team-orchestration, agent-browser, agent-autonomy-kit, advanced-intel, cyber-agents, accessibility-audit, api-design, backend-architecture, frontend-engineer, api-key-rotation, agent-transcript, autonomous-ai-agents, data-science, security-audit
+- **Skills** (29 total): migrate, audit, release, agent-team-orchestration, agent-browser, agent-autonomy-kit, advanced-intel, cyber-agents, accessibility-audit, api-design, backend-architecture, frontend-engineer, api-key-rotation, agent-transcript, autonomous-ai-agents, data-science, security-audit, red-teaming, autonomous-red-teaming, attack-chain-orchestrator, threat-intel, security-threat-model, research-threat-intel + 6 HIVE cyber skills (cyber-recon, cyber-exploit, cyber-persistence, cyber-c2, cyber-pivot, cyber-exfil)
 - **Skills URL catalog** — `https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/skills/catalog.json` (478 skills available)
-- **Agents** (10): orchestrator, navigator, editor, verifier, critic + pegasus-planner, pegasus-navigator, pegasus-editor, pegasus-verifier, pegasus-critic
+- **Agents** (27 total): orchestrator, navigator, editor, verifier, critic + 5 Pegasus agents (pegasus-planner, pegasus-navigator, pegasus-editor, pegasus-verifier, pegasus-critic) + 17 Hermes agents (accessibility-auditor, api-designer, architect, backend-engineer, code-reviewer, data-analyst, debugger, devops-engineer, doc-writer, frontend-engineer, incident-responder, performance-optimizer, prompt-engineer, refactorer, security-auditor, sql-expert, test-writer)
 - **Plugins** (4): github, mcp, slack, sqlite
-- **MCPs** (4): filesystem, memory, github, fetch
+- **MCPs** (6): filesystem, memory, github, fetch, hive-mind, hive-swarm
 
 **Pegasus agents** — a specialized agent set (planner, navigator, editor, verifier, critic) with `type: "pegasus"` marker for strategic task decomposition, deep code context, surgical patching, verification loops, and diff review. Manifests live in `agents/pegasus/*/`.
+
+**HIVE Swarm** — Queen-led hierarchical swarm with Byzantine fault-tolerant consensus, configured in `.hive/`:
+- `.hive/config.json` — HIVE topology (hierarchical-mesh), consensus (byzantine), auto-ship enabled
+- `.hive/queen/queen.json` — Queen configuration with agent assignments
+- `.hive/consensus/consensus.json` — Byzantine consensus settings
+- `.hive/memory/memory.json` — SQLite collective memory
+- `.hive/agents/registry.json` — 22-agent registry (Hermes + Pegasus)
+- `.hive/skills/registry.json` — 6 offensive cyber skills registry
+- Root launcher: `./openfable-hive` (init, spawn, spawn-cyber, status)
+
+**Offensive Cyber Skills** (HIVE-integrated, consensus-required):
+- `cyber-recon` — Offensive reconnaissance
+- `cyber-exploit` — Exploit generation & delivery
+- `cyber-persistence` — Post-exploitation persistence
+- `cyber-c2` — Command & Control
+- `cyber-pivot` — Lateral movement
+- `cyber-exfil` — Data exfiltration
 
 Run `python3 setup.py` (interactive TUI) to toggle/add more, or edit `~/.openfable/openfable.jsonc` directly.
 

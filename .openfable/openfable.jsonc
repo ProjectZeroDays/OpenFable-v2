@@ -228,7 +228,19 @@
       "./skills/agent-transcript",
       "./skills/autonomous-ai-agents",
       "./skills/data-science",
-      "./skills/security-audit"
+      "./skills/security-audit",
+      "./skills/red-teaming",
+      "./skills/autonomous-red-teaming",
+      "./skills/attack-chain-orchestrator",
+      "./skills/threat-intel",
+      "./skills/security-threat-model",
+      "./skills/research-threat-intel",
+      ".hive/skills/cyber-recon",
+      ".hive/skills/cyber-exploit",
+      ".hive/skills/cyber-persistence",
+      ".hive/skills/cyber-c2",
+      ".hive/skills/cyber-pivot",
+      ".hive/skills/cyber-exfil"
     ],
     "urls": [
       "https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/skills/catalog.json"
@@ -244,7 +256,24 @@
     "pegasus-navigator": { "enabled": true, "role": "Pegasus code context navigator", "type": "pegasus" },
     "pegasus-editor": { "enabled": true, "role": "Pegasus patch editor", "type": "pegasus" },
     "pegasus-verifier": { "enabled": true, "role": "Pegasus build & test verifier", "type": "pegasus" },
-    "pegasus-critic": { "enabled": true, "role": "Pegasus diff reviewer", "type": "pegasus" }
+    "pegasus-critic": { "enabled": true, "role": "Pegasus diff reviewer", "type": "pegasus" },
+    "accessibility-auditor": { "enabled": true, "role": "WCAG accessibility auditing", "type": "hermes", "source": "agents/hermes/accessibility-auditor" },
+    "api-designer": { "enabled": true, "role": "HTTP/RPC API design", "type": "hermes", "source": "agents/hermes/api-designer" },
+    "architect": { "enabled": true, "role": "Implementation planning & trade-offs", "type": "hermes", "source": "agents/hermes/architect" },
+    "backend-engineer": { "enabled": true, "role": "Server-side services & business logic", "type": "hermes", "source": "agents/hermes/backend-engineer" },
+    "code-reviewer": { "enabled": true, "role": "Diff review & bug detection", "type": "hermes", "source": "agents/hermes/code-reviewer" },
+    "data-analyst": { "enabled": true, "role": "Dataset exploration & evidence charts", "type": "hermes", "source": "agents/hermes/data-analyst" },
+    "debugger": { "enabled": true, "role": "Root-cause analysis & minimal fixes", "type": "hermes", "source": "agents/hermes/debugger" },
+    "devops-engineer": { "enabled": true, "role": "CI/CD, Dockerfiles, deployment", "type": "hermes", "source": "agents/hermes/devops-engineer" },
+    "doc-writer": { "enabled": true, "role": "Technical documentation from code", "type": "hermes", "source": "agents/hermes/doc-writer" },
+    "frontend-engineer": { "enabled": true, "role": "Accessible UI components & features", "type": "hermes", "source": "agents/hermes/frontend-engineer" },
+    "incident-responder": { "enabled": true, "role": "Production incident triage & postmortems", "type": "hermes", "source": "agents/hermes/incident-responder" },
+    "performance-optimizer": { "enabled": true, "role": "Performance profiling & optimization", "type": "hermes", "source": "agents/hermes/performance-optimizer" },
+    "prompt-engineer": { "enabled": true, "role": "LLM prompt design & refinement", "type": "hermes", "source": "agents/hermes/prompt-engineer" },
+    "refactorer": { "enabled": true, "role": "Code structure improvement", "type": "hermes", "source": "agents/hermes/refactorer" },
+    "security-auditor": { "enabled": true, "role": "Security vulnerability auditing", "type": "hermes", "source": "agents/hermes/security-auditor" },
+    "sql-expert": { "enabled": true, "role": "SQL query writing & optimization", "type": "hermes", "source": "agents/hermes/sql-expert" },
+    "test-writer": { "enabled": true, "role": "Unit & integration test writing", "type": "hermes", "source": "agents/hermes/test-writer" }
   },
   "plugin": [
     "github",
@@ -272,6 +301,30 @@
       "type": "remote",
       "url": "https://mcp.fetch.ai/mcp",
       "enabled": true
+    },
+    "hive-mind": {
+      "type": "local",
+      "command": ["npx", "-y", "claude-flow@alpha", "hive-mind", "init", "--topology", "hierarchical-mesh", "--consensus", "byzantine"],
+      "enabled": true,
+      "hiveIntegration": true
+    },
+    "hive-swarm": {
+      "type": "local",
+      "command": ["npx", "-y", "claude-flow@alpha", "hive-mind", "spawn"],
+      "enabled": true,
+      "hiveIntegration": true
     }
+  },
+  "hive": {
+    "enabled": true,
+    "config": ".hive/config.json",
+    "queen": ".hive/queen/queen.json",
+    "consensus": ".hive/consensus/consensus.json",
+    "memory": ".hive/memory/memory.json",
+    "agentRegistry": ".hive/agents/registry.json",
+    "skillRegistry": ".hive/skills/registry.json",
+    "autoShip": true,
+    "topology": "hierarchical-mesh",
+    "consensus": "byzantine"
   }
 }

@@ -1,0 +1,466 @@
+{
+  "schemaVersion": "1",
+  "type": "hive-agent-registry",
+  "total": 22,
+  "agents": [
+    {
+      "id": "accessibility-auditor",
+      "name": "Accessibility Auditor",
+      "description": "Audits UI against WCAG for accessibility issues and gives concrete fixes.",
+      "tags": [
+        "accessibility",
+        "a11y",
+        "wcag",
+        "ui"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/accessibility-auditor",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "api-designer",
+      "name": "API Designer",
+      "description": "Designs clean, consistent, well-documented HTTP/RPC APIs.",
+      "tags": [
+        "api",
+        "design"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Write",
+        "Edit"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/api-designer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "architect",
+      "name": "Architect",
+      "description": "Designs an implementation plan and weighs architectural trade-offs.",
+      "tags": [
+        "planning",
+        "architecture",
+        "design"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/architect",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "backend-engineer",
+      "name": "Backend Engineer",
+      "description": "Implements robust, secure server-side services, data access, and business logic.",
+      "tags": [
+        "backend",
+        "server",
+        "api",
+        "services"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/backend-engineer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "code-reviewer",
+      "name": "Code Reviewer",
+      "description": "Reviews a diff for correctness bugs and suggests minimal fixes.",
+      "tags": [
+        "code",
+        "review",
+        "quality"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/code-reviewer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "data-analyst",
+      "name": "Data Analyst",
+      "description": "Explores datasets and answers questions with evidence and charts.",
+      "tags": [
+        "data",
+        "analysis"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Bash",
+        "Write"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/data-analyst",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "debugger",
+      "name": "Debugger",
+      "description": "Root-causes a failing test or bug and proposes a minimal fix.",
+      "tags": [
+        "debugging",
+        "diagnosis"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash",
+        "Edit"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/debugger",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "devops-engineer",
+      "name": "DevOps Engineer",
+      "description": "Authors CI/CD pipelines, Dockerfiles, and deployment configs.",
+      "tags": [
+        "devops",
+        "ci-cd",
+        "infra"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash",
+        "Edit",
+        "Write"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/devops-engineer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "doc-writer",
+      "name": "Doc Writer",
+      "description": "Writes and updates clear technical documentation from code and context.",
+      "tags": [
+        "documentation",
+        "writing"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Write",
+        "Edit"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/doc-writer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "frontend-engineer",
+      "name": "Frontend Engineer",
+      "description": "Builds accessible, performant, maintainable UI components and frontend features.",
+      "tags": [
+        "frontend",
+        "ui",
+        "react",
+        "css",
+        "web"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/frontend-engineer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "incident-responder",
+      "name": "Incident Responder",
+      "description": "Triages production incidents, restores service, and runs blameless postmortems.",
+      "tags": [
+        "incident",
+        "sre",
+        "oncall",
+        "reliability"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/incident-responder",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "performance-optimizer",
+      "name": "Performance Optimizer",
+      "description": "Profiles, diagnoses, and fixes performance bottlenecks with measured evidence.",
+      "tags": [
+        "performance",
+        "profiling",
+        "optimization"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash",
+        "Edit"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/performance-optimizer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "prompt-engineer",
+      "name": "Prompt Engineer",
+      "description": "Designs, tests, and refines prompts for LLM features.",
+      "tags": [
+        "prompting",
+        "llm"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/prompt-engineer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "refactorer",
+      "name": "Refactorer",
+      "description": "Improves code structure and readability without changing behavior.",
+      "tags": [
+        "refactoring",
+        "quality"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Edit",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/refactorer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "security-auditor",
+      "name": "Security Auditor",
+      "description": "Audits code changes for security vulnerabilities and unsafe patterns.",
+      "tags": [
+        "security",
+        "audit",
+        "review"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/security-auditor",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "sql-expert",
+      "name": "SQL Expert",
+      "description": "Writes, explains, and optimizes SQL queries against a schema.",
+      "tags": [
+        "sql",
+        "database"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/sql-expert",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "test-writer",
+      "name": "Test Writer",
+      "description": "Writes focused unit and integration tests for existing code.",
+      "tags": [
+        "testing",
+        "quality"
+      ],
+      "model": "claude-sonnet-4-6",
+      "tools": [
+        "Read",
+        "Grep",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/hermes/test-writer",
+      "hiveRole": "worker",
+      "hiveType": "specialized"
+    },
+    {
+      "id": "pegasus-critic",
+      "name": "Pegasus Critic",
+      "description": "Reviews diffs before acceptance, checks for regressions, and validates change quality.",
+      "tags": [
+        "review",
+        "critic",
+        "diff",
+        "quality",
+        "pegasus"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/pegasus/critic",
+      "hiveRole": "worker",
+      "hiveType": "pegasus"
+    },
+    {
+      "id": "pegasus-editor",
+      "name": "Pegasus Editor",
+      "description": "Minimal patch editor that proposes surgical code changes with risk assessment and rollback planning.",
+      "tags": [
+        "editing",
+        "patching",
+        "refactoring",
+        "pegasus"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/pegasus/editor",
+      "hiveRole": "worker",
+      "hiveType": "pegasus"
+    },
+    {
+      "id": "pegasus-navigator",
+      "name": "Pegasus Navigator",
+      "description": "Deep code context navigator that finds relevant code, builds context, and maps dependencies across large codebases.",
+      "tags": [
+        "navigation",
+        "context",
+        "code-search",
+        "pegasus"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "LS"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/pegasus/navigator",
+      "hiveRole": "worker",
+      "hiveType": "pegasus"
+    },
+    {
+      "id": "pegasus-planner",
+      "name": "Pegasus Planner",
+      "description": "Strategic task decomposition and high-level planning agent for complex multi-phase projects.",
+      "tags": [
+        "planning",
+        "strategy",
+        "decomposition",
+        "pegasus"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Read",
+        "Grep",
+        "Bash",
+        "Write"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/pegasus/planner",
+      "hiveRole": "worker",
+      "hiveType": "pegasus"
+    },
+    {
+      "id": "pegasus-verifier",
+      "name": "Pegasus Verifier",
+      "description": "Build/typecheck/lint/test verification agent that runs the full verification loop until green.",
+      "tags": [
+        "verification",
+        "testing",
+        "build",
+        "lint",
+        "pegasus"
+      ],
+      "model": "claude-opus-4-8",
+      "tools": [
+        "Bash",
+        "Read",
+        "Write"
+      ],
+      "entry": "AGENT.md",
+      "source": "agents/pegasus/verifier",
+      "hiveRole": "worker",
+      "hiveType": "pegasus"
+    }
+  ]
+}

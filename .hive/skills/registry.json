@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "1",
+  "type": "hive-skill-registry",
+  "total": 6,
+  "skills": [
+    {
+      "id": "cyber-c2",
+      "name": "cyber-c2",
+      "description": "Command and Control agent for HIVE swarm. Manages C2 infrastructure through consensus-approved channels with stealth synchronization.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "c2",
+        "command-control",
+        "beacon",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-c2"
+    },
+    {
+      "id": "cyber-exfil",
+      "name": "cyber-exfil",
+      "description": "Data exfiltration agent for HIVE swarm. Coordinates stealth data extraction through consensus-approved channels with integrity verification.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "exfiltration",
+        "data-theft",
+        "stealth",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-exfil"
+    },
+    {
+      "id": "cyber-exploit",
+      "name": "cyber-exploit",
+      "description": "Offensive exploit generation and delivery agent for HIVE swarm. Creates targeted exploits through consensus-approved payload factory coordination.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "exploit",
+        "payload",
+        "weaponization",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-exploit"
+    },
+    {
+      "id": "cyber-persistence",
+      "name": "cyber-persistence",
+      "description": "Post-exploitation persistence agent for HIVE swarm. Establishes and maintains access through consensus-approved persistence mechanisms.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "persistence",
+        "post-exploitation",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-persistence"
+    },
+    {
+      "id": "cyber-pivot",
+      "name": "cyber-pivot",
+      "description": "Lateral movement agent for HIVE swarm. Coordinates pivot to internal targets through consensus-approved compromise chains.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "pivot",
+        "lateral-movement",
+        "compromise-chain",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-pivot"
+    },
+    {
+      "id": "cyber-recon",
+      "name": "cyber-recon",
+      "description": "Offensive reconnaissance agent for HIVE swarm. Maps target surface area, discovers tech stack, and identifies attack vectors through coordinated agent consensus.",
+      "category": "offensive-cyber",
+      "tags": [
+        "[cyber",
+        "offensive",
+        "reconnaissance",
+        "recon",
+        "hive-mind",
+        "swarm]"
+      ],
+      "hiveIntegration": true,
+      "requiredAgents": [],
+      "consensusRequired": true,
+      "source": ".hive/skills/cyber-recon"
+    }
+  ]
+}
