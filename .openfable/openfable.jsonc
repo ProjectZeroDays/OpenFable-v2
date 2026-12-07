@@ -5,14 +5,24 @@
       "name": "OpenRouter",
       "api": "https://openrouter.ai/api/v1",
       "env": ["OPENROUTER_API_KEY"],
+      "key_rotation": true,
+      "key_count": 6,
       "options": {
-        "apiKey": "${OPENROUTER_API_KEY}",
+        "apiKey": "${OPENROUTER_API_KEY_1}",
         "baseURL": "https://openrouter.ai/api/v1"
       },
       "models": {
         "moonshotai/kimi-k2:free": {
           "id": "moonshotai/kimi-k2:free",
           "name": "Moonshot Kimi K2 (free)"
+        },
+        "meta-llama/llama-3.3-70b-instruct:free": {
+          "id": "meta-llama/llama-3.3-70b-instruct:free",
+          "name": "Llama 3.3 70B (free)"
+        },
+        "google/gemini-2.5-pro-exp:free": {
+          "id": "google/gemini-2.5-pro-exp:free",
+          "name": "Gemini 2.5 Pro (free)"
         }
       }
     },
@@ -69,8 +79,10 @@
       "name": "OpenCode Inference",
       "api": "https://opencode.ai/inference/openai/v1",
       "env": ["OPENCODE_API_KEY"],
+      "key_rotation": true,
+      "key_count": 6,
       "options": {
-        "apiKey": "${OPENCODE_API_KEY}",
+        "apiKey": "${OPENCODE_API_KEY_1}",
         "baseURL": "https://opencode.ai/inference/openai/v1"
       },
       "models": {
@@ -84,9 +96,38 @@
       "name": "NVIDIA",
       "api": "https://integrate.api.nvidia.com/v1",
       "env": ["NVIDIA_API_KEY"],
+      "key_rotation": true,
+      "key_count": 7,
       "options": {
-        "apiKey": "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",
+        "apiKey": "${NVIDIA_API_KEY_1}",
         "baseURL": "https://integrate.api.nvidia.com/v1"
+      },
+      "models": {
+        "nemotron-3-5-super-vl": {
+          "id": "nvidia/nemotron-3.5-super-vl",
+          "name": "Nemotron 3.5 Super VL (NVIDIA)"
+        },
+        "nemotron-3-5-super-vl-free": {
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "name": "Nemotron 3.5 Super VL (free)"
+        }
+      }
+    },
+    "nemotron": {
+      "name": "Nemotron (NVIDIA Free)",
+      "api": "https://integrate.api.nvidia.com/v1",
+      "env": ["NEMOTRON_API_KEY"],
+      "key_rotation": true,
+      "key_count": 6,
+      "options": {
+        "apiKey": "${NEMOTRON_API_KEY_1}",
+        "baseURL": "https://integrate.api.nvidia.com/v1"
+      },
+      "models": {
+        "nemotron-3-5-super-vl-free": {
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "name": "Nemotron 3.5 Super VL (free)"
+        }
       }
     },
     "venice": {

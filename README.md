@@ -376,6 +376,45 @@ The installer will:
 
 After install, open a new shell and run `openfable`.
 
+### Provider API Key Rotation
+
+OpenFable supports automatic API key rotation across multiple keys per provider. When a key hits a rate limit (HTTP 429), OpenFable automatically rotates to the next available key. When all keys for a provider are exhausted, it falls back to the next provider in the chain:
+
+```
+NVIDIA (7 keys) → Opencode (6 keys) → OpenRouter (6 keys, free) → Nemotron (6 keys, free)
+```
+
+#### Setup via setup.py
+
+```bash
+# Interactive key setup
+python3 setup.py --setup-provider-keys
+
+# Non-interactive with env vars
+export NVIDIA_API_KEYS="key1,key2,key3,key4,key5,key6,key7"
+export OPENCODE_API_KEYS="key1,key2,key3,key4,key5,key6"
+export OPENROUTER_API_KEYS="key1,key2,key3,key4,key5,key6"
+export NEMOTRON_API_KEYS="key1,key2,key3,key4,key5,key6"
+python3 setup.py --setup-provider-keys
+```
+
+Keys are stored as `PROVIDER_API_KEY_1` through `PROVIDER_API_KEY_N` in `~/.env` and shell rc files, and provider rotation config is written to `~/.openfable/openfable.jsonc`.
+
+#### Check rotation status
+
+```bash
+python3 setup.py --rotation-status
+```
+
+#### Providers with key rotation
+
+| Provider | Keys | Fallback Target | Free Tier |
+|----------|------|-----------------|-----------|
+| NVIDIA | 7 | Opencode | Nemotron 3.5 Super VL (free) |
+| Opencode | 6 | OpenRouter | Kimi K2.5 (free) |
+| OpenRouter | 6 | Nemotron | Kimi K2, Llama 3.3 70B, Gemini 2.5 Pro (free) |
+| Nemotron | 6 | — | Nemotron 3.5 Super VL (free) |
+
 ### Requirements
 
 - [Bun](https://bun.sh) runtime (auto-installed by `setup.py`)

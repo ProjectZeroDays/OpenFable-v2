@@ -29,6 +29,13 @@ import { withStatics } from "@/util/schema"
 
 import * as ProviderTransform from "./transform"
 import { ModelID, ProviderID } from "./schema"
+import {
+  getAvailableKey,
+  recordKeyFailure,
+  recordKeySuccess,
+  registerKeys,
+  rotateToNextKey,
+} from "./key-rotation"
 
 const log = Log.create({ service: "provider" })
 const DEFAULT_CONTEXT_WINDOW = 1_000_000
@@ -1270,6 +1277,22 @@ const layer: Layer.Layer<
               source: "env",
               key: provider.env.length === 1 ? apiKey : undefined,
             })
+
+            // Collect numbered keys for rotation (e.g. NVIDIA_API_KEY_1, NVIDIA_API_KEY_2, ...)
+            const envPrefix = provider.env[0]?.replace(/_1$/, "") ?? String(providerID)
+            const numberedKeys: string[] = []
+            for (let i = 1; i <= 20; i++) {
+              const key = envs[`${envPrefix}_${i}`]
+              if (key) numberedKeys.push(key)
+              else break
+            }
+            if (numberedKeys.length > 0) {
+              registerKeys(String(providerID), numberedKeys)
+              log.debug("registered numbered keys for provider rotation", {
+                providerID: String(providerID),
+                keyCount: numberedKeys.length,
+              })
+            }
           }
         }
 
@@ -1527,11 +1550,65 @@ const layer: Layer.Layer<
             }
           }
 
-          const res = await fetchFn(input, {
-            ...opts,
-            // @ts-ignore see here: https://github.com/oven-sh/bun/issues/16682
-            timeout: false,
-          })
+          const providerID = String(model.providerID)
+
+          // Key rotation: get current key and apply to request
+          let currentKey = getAvailableKey(providerID)
+          if (currentKey) {
+            options["apiKey"] = currentKey.key
+            if (opts.headers) {
+              opts.headers = { ...opts.headers, Authorization: `Bearer ${currentKey.key}` }
+            } else {
+              opts.headers = { Authorization: `Bearer ${currentKey.key}` }
+            }
+          }
+
+          let res: Response
+          let keyRetries = 0
+          const maxKeyRetries = 20
+
+          for (;;) {
+            res = await fetchFn(input, {
+              ...opts,
+              // @ts-ignore see here: https://github.com/oven-sh/bun/issues/16682
+              timeout: false,
+            })
+
+            // On 429 rate limit, rotate to next key and retry
+            if (res.status === 429 && currentKey && keyRetries < maxKeyRetries) {
+              recordKeyFailure(providerID, currentKey.index, true)
+              keyRetries += 1
+
+              const nextKey = rotateToNextKey(providerID, currentKey.index)
+              if (!nextKey) {
+                // All keys exhausted, return the 429 response
+                if (!chunkAbortCtl) return res
+                return wrapSSE(res, chunkTimeout, chunkAbortCtl)
+              }
+
+              currentKey = nextKey
+              options["apiKey"] = currentKey.key
+              if (opts.headers) {
+                opts.headers = { ...opts.headers, Authorization: `Bearer ${currentKey.key}` }
+              } else {
+                opts.headers = { Authorization: `Bearer ${currentKey.key}` }
+              }
+
+              log.warn("rate limited, rotating to next key", {
+                providerID,
+                keyIndex: currentKey.index,
+                retry: keyRetries,
+              })
+              continue
+            }
+
+            break
+          }
+
+          // Record success if we got a non-429 response
+          if (currentKey && res.status !== 429) {
+            recordKeySuccess(providerID, currentKey.index)
+          }
 
           if (!chunkAbortCtl) return res
           return wrapSSE(res, chunkTimeout, chunkAbortCtl)

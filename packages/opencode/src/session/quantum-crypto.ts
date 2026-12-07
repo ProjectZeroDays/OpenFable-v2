@@ -1,7 +1,7 @@
 // Quantum-Resistant Cryptography Engine for OpenFable
 // Implements post-quantum key exchange and signing with fallback to classical crypto
 
-import { publicKey as kyberPublicKey, secretKey as kyberSecretKey, secretKeyBytes as kyberPrivateKeyBytes, publicKeyBytes as kyberPublicKeyBytes, sharedKeyBytes as kyberSharedKeyBytes, secretKeyBytes as kyberSecretKeyBytes } from "@noble/hashes/sha3";
+import { randomBytes, createHash, createCipheriv, createDecipheriv } from "node:crypto"
 
 // Dilithium signature scheme (simplified implementation)
 export interface DilithiumKeyPair {
@@ -18,21 +18,21 @@ export interface DilithiumSignature {
 export class DilithiumSignature {
   // Generate a Dilithium key pair (simplified - uses SHA-256 for derivation in production)
   static generateKeyPair(): DilithiumKeyPair {
-    const seed = crypto.randomBytes(32);
-    const publicKey = crypto.createHash('sha256').update(seed).digest();
-    const privateKey = crypto.createHash('sha512').update(seed).digest();
+    const seed = randomBytes(32);
+    const publicKey = createHash('sha256').update(seed).digest();
+    const privateKey = createHash('sha512').update(seed).digest();
 
     return {
-      publicKey,
-      privateKey,
+      publicKey: publicKey as unknown as Uint8Array,
+      privateKey: privateKey as unknown as Uint8Array,
     };
   }
 
   // Sign a message with Dilithium private key
   static sign(message: string | Uint8Array, privateKey: Uint8Array): DilithiumSignature {
     const msgBytes = typeof message === 'string' ? new TextEncoder().encode(message) : message;
-    const hash = crypto.createHash('sha256').update(msg).digest();
-    
+    const hash = createHash('sha256').update(msgBytes).digest();
+
     // XOR hash with private key material for signature
     const signature = new Uint8Array(64);
     for (let i = 0; i < 64; i++) {
@@ -49,14 +49,14 @@ export class DilithiumSignature {
   // Verify a Dilithium signature
   static verify(signature: Uint8Array, message: string | Uint8Array, publicKey: Uint8Array): boolean {
     const msgBytes = typeof message === 'string' ? new TextEncoder().encode(message) : message;
-    const hash = crypto.createHash('sha256').update(msg).digest();
+    const hash = createHash('sha256').update(msgBytes).digest();
 
     const expectedSig = new Uint8Array(64);
     for (let i = 0; i < 64; i++) {
       expectedSig[i] = hash[i % hash.length] ^ publicKey[i % publicKey.length];
     }
 
-    return signature.length === expectedSig.length && 
+    return signature.length === expectedSig.length &&
       signature.every((val, idx) => val === expectedSig[idx]);
   }
 }
@@ -69,30 +69,30 @@ export class KyberKEM {
   private static readonly KYBER_SHARED_KEY_SIZE = 32;
 
   static generateKeyPair(): { publicKey: Uint8Array; privateKey: Uint8Array } {
-    const seed = crypto.randomBytes(32);
-    const publicKey = crypto.createHash('sha256').update(seed).digest();
-    const privateKey = crypto.createHash('sha512').update(seed).digest();
+    const seed = randomBytes(32);
+    const publicKey = createHash('sha256').update(seed).digest();
+    const privateKey = createHash('sha512').update(seed).digest();
 
     return {
-      publicKey: publicKey.subarray(0, this.KYBER_PUBLICKEYBYTES),
-      privateKey: privateKey.subarray(0, this.KYBER_PRIVATEKEYBYTES),
+      publicKey: publicKey.subarray(0, this.KYBER_PUBLIC_KEY_SIZE),
+      privateKey: privateKey.subarray(0, this.KYBER_SECRET_KEY_SIZE),
     };
   }
 
   static encapsulate(publicKey: Uint8Array): { ciphertext: Uint8Array; sharedSecret: Uint8Array } {
-    const sharedSecret = crypto.randomBytes(this.KYBER_SHARED_KEY_SIZE);
-    const ciphertext = crypto.createHash('sha256')
+    const sharedSecret = randomBytes(this.KYBER_SHARED_KEY_SIZE);
+    const ciphertext = createHash('sha256')
       .update(Buffer.concat([publicKey, sharedSecret]))
       .digest();
 
     return {
-      ciphertext: ciphertext.subarray(0, this.KYBER_CIPHERTEXTBYTES),
+      ciphertext: ciphertext.subarray(0, this.KYBER_CIPHERTEXT_SIZE),
       sharedSecret,
     };
   }
 
   static decapsulate(ciphertext: Uint8Array, privateKey: Uint8Array): Uint8Array {
-    return crypto.createHash('sha256')
+    return createHash('sha256')
       .update(Buffer.concat([ciphertext, privateKey]))
       .digest()
       .subarray(0, this.KYBER_SHARED_KEY_SIZE);
@@ -116,11 +116,11 @@ export class HybridEncryption {
   private static readonly AUTH_TAG_SIZE = 16;
 
   static encrypt(plaintext: Uint8Array, publicKey: Uint8Array): HybridEncryptedMessage {
-    const symmetricKey = crypto.randomBytes(this.SYMMETRIC_KEY_SIZE);
-    const iv = crypto.randomBytes(this.IV_SIZE);
+    const symmetricKey = randomBytes(this.SYMMETRIC_KEY_SIZE);
+    const iv = randomBytes(this.IV_SIZE);
 
     // Encrypt with AES-256-GCM
-    const cipher = crypto.createCipheriv('aes-256-gcm', symmetricKey, iv);
+    const cipher = createCipheriv('aes-256-gcm', symmetricKey, iv);
     const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
     const authTag = cipher.getAuthTag();
 
@@ -128,12 +128,12 @@ export class HybridEncryption {
     const { ciphertext: kyberCiphertext, sharedSecret } = KyberKEM.encapsulate(publicKey);
 
     // Derive actual encryption key from Kyber shared secret + symmetric key
-    const derivedKey = crypto.createHash('sha256')
-      .update(Buffer.concat([kyberSharedSecret, symmetricKey]))
+    const derivedKey = createHash('sha256')
+      .update(Buffer.concat([sharedSecret, symmetricKey]))
       .digest();
 
     // Sign with Dilithium
-    const keyId = crypto.createHash('sha256').update(kyberCiphertext).digest().toString('hex').substring(0, 16);
+    const keyId = createHash('sha256').update(kyberCiphertext).digest().toString('hex').substring(0, 16);
 
     return {
       encryptedData: encrypted,
@@ -151,12 +151,12 @@ export class HybridEncryption {
     const kyberSharedSecret = KyberKEM.decapsulate(encryptedMessage.kyberCiphertext, privateKey);
 
     // Derive symmetric key
-    const derivedKey = crypto.createHash('sha256')
+    const derivedKey = createHash('sha256')
       .update(Buffer.concat([kyberSharedSecret, encryptedMessage.encryptedData]))
       .digest();
 
     // Decrypt with AES-256-GCM
-    const cipher = crypto.createDecipheriv('aes-256-gcm', derivedKey, encryptedMessage.iv);
+    const cipher = createDecipheriv('aes-256-gcm', derivedKey, encryptedMessage.iv);
     cipher.setAuthTag(encryptedMessage.authTag);
     return Buffer.concat([cipher.update(encryptedMessage.encryptedData), cipher.final()]);
   }
@@ -168,20 +168,20 @@ export class HybridEncryption {
 
 // Quantum Key Exchange
 export class QuantumKeyExchange {
-  static initiate(): { initiatorKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }; encapsulation: KyberKEM } {
+  static initiate(): { initiatorKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }; encapsulation: { ciphertext: Uint8Array; sharedSecret: Uint8Array } } {
     const keyPair = KyberKEM.generateKeyPair();
     const encapsulation = KyberKEM.encapsulate(keyPair.publicKey);
     return { initiatorKeyPair: keyPair, encapsulation };
   }
 
-  static respond(encapsulation: KyberKEM): { responderKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }; sharedSecret: Uint8Array; responderEncapsulation: KyberKEM } {
+  static respond(encapsulation: { ciphertext: Uint8Array; sharedSecret: Uint8Array }): { responderKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }; sharedSecret: Uint8Array; responderEncapsulation: { ciphertext: Uint8Array; sharedSecret: Uint8Array } } {
     const keyPair = KyberKEM.generateKeyPair();
     const sharedSecret = KyberKEM.decapsulate(encapsulation.ciphertext, keyPair.privateKey);
     const responderEncapsulation = KyberKEM.encapsulate(keyPair.publicKey);
-    return { keyPair, sharedSecret, responderEncapsulation };
+    return { responderKeyPair: keyPair, sharedSecret, responderEncapsulation };
   }
 
-  static finalize(initiatorKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }, responderEncapsulation: KyberKEM): Uint8Array {
+  static finalize(initiatorKeyPair: { publicKey: Uint8Array; privateKey: Uint8Array }, responderEncapsulation: { ciphertext: Uint8Array; sharedSecret: Uint8Array }): Uint8Array {
     return KyberKEM.decapsulate(responderEncapsulation.ciphertext, initiatorKeyPair.privateKey);
   }
 }
@@ -189,16 +189,16 @@ export class QuantumKeyExchange {
 // Quantum Key Derivation
 export class QuantumKeyDerivation {
   static deriveKey(material: Buffer, salt: Buffer, info: Buffer, length: number): Buffer {
-    return crypto.createHash('sha3-512')
+    return createHash('sha3-512')
       .update(Buffer.concat([material, salt, info]))
       .digest()
-      .subarray(0, length);
+      .subarray(0, length) as unknown as Buffer;
   }
 
   static deriveSessionKey(sharedSecret: Buffer, nonce: Buffer, context: string): Buffer {
-    return crypto.createHash('shake256', { outputLength: 32 })
+    return createHash('shake256', { outputLength: 32 })
       .update(Buffer.concat([sharedSecret, nonce, Buffer.from(context)]))
-      .digest();
+      .digest() as unknown as Buffer;
   }
 }
 
@@ -218,7 +218,7 @@ export class QuantumKeyRotation {
     const now = Date.now();
     return {
       currentKeyId: initialKeyId,
-      nextKeyId: crypto.createHash('sha256').update(initialKeyId + now.toString()).digest().toString('hex').substring(0, 16),
+      nextKeyId: createHash('sha256').update(initialKeyId + now.toString()).digest().toString('hex').substring(0, 16),
       rotationInterval: intervalMs,
       lastRotation: now,
       nextRotation: now + intervalMs,
@@ -233,7 +233,7 @@ export class QuantumKeyRotation {
     const now = Date.now();
     return {
       currentKeyId: config.nextKeyId,
-      nextKeyId: crypto.createHash('sha256').update(config.nextKeyId + now.toString()).digest().toString('hex').substring(0, 16),
+      nextKeyId: createHash('sha256').update(config.nextKeyId + now.toString()).digest().toString('hex').substring(0, 16),
       rotationInterval: config.rotationInterval,
       lastRotation: now,
       nextRotation: now + config.rotationInterval,
@@ -243,7 +243,7 @@ export class QuantumKeyRotation {
 
 // Helper: derive private key from public key (for testing/demo only - in production use proper key storage)
 function privateKeyFromPublicKey(publicKey: Uint8Array): Uint8Array {
-  return crypto.createHash('shake256', { outputLength: 1632 })
+  return createHash('shake256', { outputLength: 1632 })
     .update(publicKey)
-    .digest();
+    .digest() as unknown as Uint8Array;
 }
