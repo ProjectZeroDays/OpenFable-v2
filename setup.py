@@ -148,11 +148,19 @@ def build_openfable(*, skip_build: bool) -> Path:
     if not have("bun"):
         raise SystemExit("[BUN] bun is required but was not found on PATH after install attempt")
 
-    run(["bun", "install"], cwd=ROOT)
+    # bun install may fail on permission-restricted node_modules (EACCES) in
+    # some environments; warn and continue — packages are often already linked.
+    try:
+        run(["bun", "install"], cwd=ROOT)
+    except subprocess.CalledProcessError as e:
+        print(f"[WARN] bun install exited {e.returncode}; continuing with existing node_modules.")
 
     if not skip_build:
         print("[BUILD] Building OpenFable native binary...")
-        run(["bun", "run", "script/build.ts", "--single"], cwd=ROOT / "packages" / "opencode")
+        try:
+            run(["bun", "run", "script/build.ts", "--single"], cwd=ROOT / "packages" / "opencode")
+        except subprocess.CalledProcessError as e:
+            print(f"[WARN] native build exited {e.returncode}; falling back to source launcher.")
 
     dist = ROOT / "packages" / "opencode" / "dist"
     if dist.exists():

@@ -13,6 +13,7 @@ const CONFIG_FILE = path.join(OPENFABLE_DIR, "openfable.jsonc");
 const ENV_FILE = path.join(HOME, ".env");
 const BIN_NAME = process.platform === "win32" ? "openfable.exe" : "openfable";
 const LOCAL_BIN = path.join(HOME, ".local", "bin");
+const REPO_ROOT = path.resolve(__dirname, "../..");
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
@@ -20,9 +21,8 @@ function log(msg) {
   console.log(msg);
 }
 
-function error(msg) {
-  console.error(msg);
-  process.exit(1);
+function warn(msg) {
+  console.warn("[warn] " + msg);
 }
 
 function question(prompt) {
@@ -36,7 +36,6 @@ function ensureDir(dir) {
 function readConfig() {
   if (!fs.existsSync(CONFIG_FILE)) return { provider: {} };
   const content = fs.readFileSync(CONFIG_FILE, "utf8");
-  // Strip comments for JSON parsing
   const stripped = content.replace(/\/\/.*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
   try {
     return JSON.parse(stripped);
@@ -65,47 +64,73 @@ function appendEnv(key, value) {
   fs.writeFileSync(ENV_FILE, content);
 }
 
+function addToPathRc() {
+  ensureDir(LOCAL_BIN);
+  const shellRc = path.join(HOME, ".bashrc");
+  const pathExport = `export PATH="${LOCAL_BIN}:$PATH"`;
+  let content = "";
+  if (fs.existsSync(shellRc)) {
+    content = fs.readFileSync(shellRc, "utf8");
+  }
+  if (!content.includes(LOCAL_BIN)) {
+    content += (content.endsWith("\n") ? "" : "\n") + `# OpenFable\n${pathExport}\n`;
+    fs.writeFileSync(shellRc, content);
+    log(`Added ${LOCAL_BIN} to PATH in ${shellRc}`);
+  }
+}
+
+function copyLocalBinary() {
+  // Prefer a prebuilt dist binary, fall back to the repo's bin wrapper.
+  const candidates = [
+    path.join(REPO_ROOT, "packages/opencode/dist/openfable-linux-x64/bin/openfable"),
+    path.join(REPO_ROOT, "packages/opencode/dist/openfable-linux-arm64/bin/openfable"),
+    path.join(REPO_ROOT, "packages/opencode/bin/mimo"),
+  ];
+  const target = path.join(LOCAL_BIN, BIN_NAME);
+  ensureDir(LOCAL_BIN);
+  for (const src of candidates) {
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, target);
+      fs.chmodSync(target, 0o755);
+      log(`Installed openfable binary: ${target} <- ${src}`);
+      return target;
+    }
+  }
+  log("No local openfable binary found; run setup.py or build first.");
+  return null;
+}
+
 async function installOpenFable() {
   log("Installing OpenFable CLI globally...");
+  let installed = false;
+
+  // Try npm global install (may 404 if not published); never hard-fail.
   try {
-    execSync("npm install -g @openfable/cli", { stdio: "inherit" });
+    execSync("npm install -g @openfable/cli", { stdio: "pipe" });
     log("OpenFable installed via npm.");
+    installed = true;
   } catch (e) {
-    log("npm install failed, trying bun...");
-    try {
-      execSync("bun install -g @openfable/cli", { stdio: "inherit" });
-      log("OpenFable installed via bun.");
-    } catch (e2) {
-      error("Failed to install OpenFable. Make sure npm or bun is installed.");
-    }
+    warn("npm install -g @openfable/cli not available (not published or no network).");
   }
 
-  // Ensure openfable is on PATH
-  const binPath = path.join(LOCAL_BIN, BIN_NAME);
-  ensureDir(LOCAL_BIN);
+  // Always try to place a usable local binary so `openfable` works immediately.
+  const bin = copyLocalBinary();
+  if (bin) installed = true;
 
-  // Add PATH to shell rc if not present
-  const shellRc = path.join(HOME, process.platform === "win32" ? ".bashrc" : ".bashrc");
-  const pathExport = `export PATH="${LOCAL_BIN}:$PATH"`;
-  if (fs.existsSync(shellRc)) {
-    let content = fs.readFileSync(shellRc, "utf8");
-    if (!content.includes(LOCAL_BIN)) {
-      content += `\n# OpenFable\n${pathExport}\n`;
-      fs.writeFileSync(shellRc, content);
-    }
+  addToPathRc();
+
+  if (!installed) {
+    warn("Could not install openfable automatically. Build it first: cd packages/opencode && bun run build");
   } else {
-    fs.writeFileSync(shellRc, `${pathExport}\n`);
+    log("OpenFable CLI ready. Open a new shell and run: openfable");
   }
-
-  log(`OpenFable binary expected at: ${binPath}`);
-  log(`Added ${LOCAL_BIN} to PATH in ${shellRc}`);
 }
 
 async function setupNumesProvider() {
   log("\nSetting up numes.ai provider...");
-  const apiKey = await question("Enter your numes.ai API key: ");
+  const apiKey = await question("Enter your numes.ai API key (or press Enter to skip): ");
   if (!apiKey) {
-    log("Skipping numes.ai setup (no API key provided).");
+    log("Skipping numes.ai setup.");
     rl.close();
     return;
   }
@@ -134,7 +159,7 @@ async function setupNumesProvider() {
 
   log("numes.ai provider configured in openfable.jsonc");
   log("NUMES_API_KEY added to ~/.env");
-  log("\nYou can now run: openfable");
+  log("You can now run: openfable");
   log("To select numes.ai: openfable providers login --provider numes");
   rl.close();
 }
@@ -146,5 +171,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  error(e.message);
+  warn(e.message);
+  rl.close();
 });
