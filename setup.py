@@ -6,11 +6,14 @@ OpenFable setup script.
 - Installs a global `openfable` binary on PATH
 - Adds a shell alias for `openfable`
 - Installs and configures Tailscale
+- Interactively collects free-provider API keys (OpenRouter, OpenCode, Numes.ai, Vercel AI Factory, ...)
+  and exports them to ~/.env plus provider config into ~/.openfable/openfable.jsonc
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import platform
 import shutil
@@ -22,11 +25,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
 LOCAL_BIN = HOME / ".local" / "bin"
+OPENFABLE_DIR = HOME / ".openfable"
+CONFIG_FILE = OPENFABLE_DIR / "openfable.jsonc"
+ENV_FILE = HOME / ".env"
 DEFAULT_SHELL_RC = {
     "bash": HOME / ".bashrc",
     "zsh": HOME / ".zshrc",
     "fish": HOME / ".config" / "fish" / "config.fish",
 }
+
+# Free / no-signup providers worth prompting for. (id, label, baseUrl, env var name)
+FREE_PROVIDERS = [
+    ("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    ("opencode-inference", "OpenCode Inference", "https://opencode.ai/inference/openai/v1", "OPENCODE_API_KEY"),
+    ("numes", "Numes AI", "https://api.numes.ai/api/v1", "NUMES_API_KEY"),
+    ("vercel-ai-factory", "Vercel AI Factory", "https://api.vercel.ai/v1", "VERCEL_AI_FACTORY_API_KEY"),
+]
 
 
 def run(cmd: list[str], *, check: bool = True, env: dict[str, str] | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -47,19 +61,14 @@ def rc_files() -> list[Path]:
     fish = DEFAULT_SHELL_RC["fish"]
     if fish.parent.exists():
         files.append(fish)
-    # keep only files that exist or the common ones we can create
     out: list[Path] = []
+    seen: set[Path] = set()
     for f in files:
         if f.exists() or f.name in {".profile", ".bashrc", ".zshrc"}:
-            out.append(f)
-    # dedupe while preserving order
-    seen: set[Path] = set()
-    uniq: list[Path] = []
-    for f in out:
-        if f not in seen:
-            uniq.append(f)
-            seen.add(f)
-    return uniq
+            if f not in seen:
+                out.append(f)
+                seen.add(f)
+    return out
 
 
 def ensure_line(path: Path, line: str, *, marker: str | None = None) -> bool:
@@ -129,21 +138,18 @@ def build_openfable(*, skip_build: bool) -> Path:
     run(["bun", "install"], cwd=ROOT)
 
     if not skip_build:
-        # Build a single native binary for the current platform when possible.
         run(["bun", "run", "script/build.ts", "--single"], cwd=ROOT / "packages" / "opencode")
 
     dist = ROOT / "packages" / "opencode" / "dist"
     if dist.exists():
         candidates = sorted(dist.glob("openfable-*/bin/openfable*"))
         if candidates:
-            # prefer exact platform match
             sysname = {"Darwin": "darwin", "Linux": "linux", "Windows": "windows"}.get(platform.system(), platform.system().lower())
             machine = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(platform.machine().lower(), platform.machine().lower())
             preferred = [c for c in candidates if sysname in c.parts[-3] and machine in c.parts[-3]]
             pick = preferred[0] if preferred else candidates[0]
             return pick
 
-    # Fallback: use the source bin wrapper (runs via bun/node resolution)
     src_bin = ROOT / "packages" / "opencode" / "bin" / "mimo"
     if src_bin.exists():
         return src_bin
@@ -155,7 +161,6 @@ def install_openfable_binary(built: Path) -> Path:
     LOCAL_BIN.mkdir(parents=True, exist_ok=True)
     target = LOCAL_BIN / ("openfable.exe" if platform.system().lower() == "windows" else "openfable")
 
-    # For a real compiled binary, symlink/copy it. For a JS wrapper, create a launcher.
     is_binary = False
     if built.is_file():
         if built.suffix == ".exe":
@@ -178,7 +183,6 @@ def install_openfable_binary(built: Path) -> Path:
             mode = target.stat().st_mode
             target.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     else:
-        # Create a stable launcher that runs the built JS entrypoint or source via bun.
         launcher = f"""#!/usr/bin/env bash
 set -euo pipefail
 ROOT="{ROOT}"
@@ -255,6 +259,115 @@ def request_github_pat(*, provided: str | None) -> str | None:
     return pat or None
 
 
+def read_env() -> dict[str, str]:
+    env: dict[str, str] = {}
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip()
+    return env
+
+
+def write_env(env: dict[str, str]) -> None:
+    lines = [f"{k}={v}" for k, v in env.items()]
+    ENV_FILE.write_text("\n".join(lines) + "\n")
+
+
+def read_config() -> dict:
+    if CONFIG_FILE.exists():
+        raw = CONFIG_FILE.read_text()
+        # strip // comments for tolerant JSON parse
+        import re as _re
+        cleaned = _re.sub(r"//.*", "", raw)
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            return {"provider": {}}
+    return {"provider": {}}
+
+
+def write_config(config: dict) -> None:
+    OPENFABLE_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_FILE.write_text(json.dumps(config, indent=2) + "\n")
+
+
+def prompt_provider_keys(system: str) -> dict[str, str]:
+    """Interactive TUI prompt for free provider API keys. Returns collected env vars."""
+    collected: dict[str, str] = {}
+    env = read_env()
+    print("\n=== Free AI Provider API Keys ===")
+    print("Press Enter or choose 's' to skip any provider ('I'll set this up later').\n")
+
+    for pid, label, base_url, env_var in FREE_PROVIDERS:
+        existing = env.get(env_var)
+        if existing:
+            print(f"[already set] {label} ({env_var}) — keeping existing value.")
+            collected[env_var] = existing
+            continue
+
+        print(f"\n{label} — {base_url}")
+        print(f"  Env var: {env_var}")
+        print("  Options: (k)ey  (s)kip / 'I'll set this up later'")
+        try:
+            choice = input("  > ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print("\nSkipping remaining providers.")
+            break
+
+        if choice in {"s", "skip", "later", ""}:
+            print(f"  Skipped {label}.")
+            continue
+
+        if choice in {"k", "key"}:
+            try:
+                import getpass
+                key = getpass.getpass(f"  Enter {label} API key (hidden): ").strip()
+            except (EOFError, ImportError):
+                key = input(f"  Enter {label} API key: ").strip()
+            if key:
+                collected[env_var] = key
+                os.environ[env_var] = key
+                print(f"  {label} key saved.")
+            else:
+                print(f"  Empty key; skipped {label}.")
+        else:
+            print(f"  Unknown option '{choice}'; skipped {label}.")
+
+    return collected
+
+
+def apply_provider_config(collected: dict[str, str]) -> None:
+    """Write collected keys into openfable.jsonc provider section."""
+    config = read_config()
+    config.setdefault("provider", {})
+
+    mapping = {
+        "OPENROUTER_API_KEY": ("openrouter", "OpenRouter", "https://openrouter.ai/api/v1"),
+        "OPENCODE_API_KEY": ("opencode-inference", "OpenCode Inference", "https://opencode.ai/inference/openai/v1"),
+        "NUMES_API_KEY": ("numes", "Numes AI", "https://api.numes.ai/api/v1"),
+        "VERCEL_AI_FACTORY_API_KEY": ("vercel-ai-factory", "Vercel AI Factory", "https://api.vercel.ai/v1"),
+    }
+
+    for env_var, key in collected.items():
+        if env_var in mapping:
+            pid, label, base_url = mapping[env_var]
+            config["provider"][pid] = {
+                "name": label,
+                "api": base_url,
+                "env": [env_var],
+                "options": {
+                    "apiKey": f"${{{env_var}}}",
+                    "baseURL": base_url,
+                },
+                "models": {},
+            }
+
+    write_config(config)
+
+
 def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> None:
     system = platform.system().lower()
     if have("tailscale"):
@@ -262,12 +375,10 @@ def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> Non
     else:
         print("Installing Tailscale...")
         if system == "linux":
-            # Official Tailscale install script (uses sudo internally when needed)
             run(["bash", "-lc", "curl -fsSL https://tailscale.com/install.sh | sh"], check=True)
         elif system == "darwin":
             if have("brew"):
                 run(["brew", "install", "tailscale"], check=False)
-                # also install cask for GUI if desired; CLI is enough
                 if not have("tailscale"):
                     run(["brew", "install", "--cask", "tailscale"], check=False)
             else:
@@ -295,7 +406,6 @@ def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> Non
         cmd += ["--authkey", authkey]
     if ssh:
         cmd += ["--ssh"]
-    # On Linux, tailscale up usually needs root.
     if system == "linux" and hasattr(os, "geteuid") and os.geteuid() != 0 and have("sudo"):
         cmd = ["sudo"] + cmd
     run(cmd, check=False)
@@ -311,6 +421,7 @@ def main() -> None:
     parser.add_argument("--no-alias", action="store_true", help="Do not add shell alias")
     parser.add_argument("--github-pat", default=None, help="GitHub PAT (or set GITHUB_PAT/GH_TOKEN env var)")
     parser.add_argument("--skip-github-pat", action="store_true", help="Skip GitHub PAT setup")
+    parser.add_argument("--skip-provider-keys", action="store_true", help="Skip interactive free-provider key prompts")
     args = parser.parse_args()
 
     print("==> OpenFable setup")
@@ -323,6 +434,7 @@ def main() -> None:
         install_alias(launcher)
 
     system = platform.system().lower()
+
     if not args.skip_github_pat:
         pat = request_github_pat(provided=args.github_pat)
         if pat:
@@ -332,6 +444,18 @@ def main() -> None:
             print(f"Exported GITHUB_PAT ({masked}) to: {', '.join(changed) if changed else 'already present'}")
         else:
             print("No GitHub PAT provided; skipping GITHUB_PAT export.")
+
+    # Free provider key TUI
+    if not args.skip_provider_keys:
+        collected = prompt_provider_keys(system)
+        if collected:
+            env = read_env()
+            env.update(collected)
+            write_env(env)
+            apply_provider_config(collected)
+            print(f"\nSaved {len(collected)} provider key(s) to {ENV_FILE} and provider config to {CONFIG_FILE}.")
+        else:
+            print("\nNo provider keys collected.")
 
     if not args.skip_tailscale:
         install_tailscale(configure=args.configure_tailscale, authkey=args.tailscale_authkey, ssh=args.tailscale_ssh)

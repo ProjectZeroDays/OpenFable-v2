@@ -305,14 +305,18 @@ python3 setup.py
 - install the `openfable` binary to `~/.local/bin/openfable` and add it to `PATH`
 - add an `openfable` shell alias
 - install Tailscale (Linux/macOS/Windows)
+- prompt for a GitHub PAT and export `GITHUB_PAT` to your shell rc (Linux/macOS/Windows)
+- interactively collect free-provider API keys (OpenRouter, OpenCode Inference, Numes.ai, Vercel AI Factory) into `~/.env` and provider config in `~/.openfable/openfable.jsonc` (choose skip to defer)
 
 Useful options:
 
 ```bash
 python3 setup.py --skip-build                  # skip native build (use source launcher)
 python3 setup.py --skip-tailscale              # don't install/configure Tailscale
-python3 setup.py --configure-tailscale --tailscale-ssh
+python3 setup.py --skip-provider-keys          # skip free-provider API key prompts
+python3 setup.py --skip-github-pat             # skip GitHub PAT setup
 python3 setup.py --configure-tailscale --tailscale-authkey "$TAILSCALE_AUTHKEY"
+python3 setup.py --github-pat "$GITHUB_PAT"    # supply PAT non-interactively
 ```
 
 After setup, open a new shell (or `source ~/.bashrc`) and run `openfable`.
