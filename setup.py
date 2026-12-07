@@ -200,6 +200,61 @@ exec "$BIN" "$@"
     return target
 
 
+def rc_for_os(system: str) -> list[Path]:
+    """Return OS-appropriate shell rc files for env var export."""
+    if system == "darwin":
+        candidates = [HOME / ".zshrc", HOME / ".bash_profile", HOME / ".profile"]
+    elif system == "windows":
+        candidates = [HOME / ".bashrc", HOME / ".profile", HOME / ".bash_profile"]
+    else:
+        candidates = [HOME / ".bashrc", HOME / ".zshrc", HOME / ".profile"]
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for f in candidates:
+        if f not in seen:
+            out.append(f)
+            seen.add(f)
+    return out
+
+
+def export_env_var(name: str, value: str, system: str) -> list[str]:
+    """Export an env var into OS-appropriate shell rc files without printing the value."""
+    if system == "windows":
+        line = f'setx {name} "{value}" /M'
+        changed: list[str] = []
+        for rc in rc_for_os(system):
+            if ensure_line(rc, line, marker=f'setx {name} '):
+                changed.append(str(rc))
+        return changed
+
+    export_line = f'export {name}="{value}"'
+    changed = []
+    for rc in rc_for_os(system):
+        if rc.name == "config.fish":
+            fish_line = f'set -gx {name} "{value}"'
+            if ensure_line(rc, fish_line, marker=f'set -gx {name} '):
+                changed.append(str(rc))
+        else:
+            if ensure_line(rc, export_line, marker=f'export {name}='):
+                changed.append(str(rc))
+    return changed
+
+
+def request_github_pat(*, provided: str | None) -> str | None:
+    """Get a GitHub PAT from arg/env/interactive prompt (value never echoed)."""
+    if provided:
+        return provided
+    env_val = os.environ.get("GITHUB_PAT") or os.environ.get("GH_TOKEN")
+    if env_val:
+        return env_val
+    try:
+        import getpass
+        pat = getpass.getpass("GitHub PAT (https://github.com/settings/tokens, hidden input): ").strip()
+    except (EOFError, ImportError):
+        pat = ""
+    return pat or None
+
+
 def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> None:
     system = platform.system().lower()
     if have("tailscale"):
@@ -254,6 +309,8 @@ def main() -> None:
     parser.add_argument("--tailscale-authkey", default=os.environ.get("TAILSCALE_AUTHKEY"), help="Tailscale auth key (or set TAILSCALE_AUTHKEY)")
     parser.add_argument("--tailscale-ssh", action="store_true", help="Enable Tailscale SSH when configuring")
     parser.add_argument("--no-alias", action="store_true", help="Do not add shell alias")
+    parser.add_argument("--github-pat", default=None, help="GitHub PAT (or set GITHUB_PAT/GH_TOKEN env var)")
+    parser.add_argument("--skip-github-pat", action="store_true", help="Skip GitHub PAT setup")
     args = parser.parse_args()
 
     print("==> OpenFable setup")
@@ -264,6 +321,17 @@ def main() -> None:
     ensure_path()
     if not args.no_alias:
         install_alias(launcher)
+
+    system = platform.system().lower()
+    if not args.skip_github_pat:
+        pat = request_github_pat(provided=args.github_pat)
+        if pat:
+            os.environ["GITHUB_PAT"] = pat
+            changed = export_env_var("GITHUB_PAT", pat, system)
+            masked = pat[:4] + "…" + pat[-4:] if len(pat) > 8 else "****"
+            print(f"Exported GITHUB_PAT ({masked}) to: {', '.join(changed) if changed else 'already present'}")
+        else:
+            print("No GitHub PAT provided; skipping GITHUB_PAT export.")
 
     if not args.skip_tailscale:
         install_tailscale(configure=args.configure_tailscale, authkey=args.tailscale_authkey, ssh=args.tailscale_ssh)

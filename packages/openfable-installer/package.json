@@ -1,0 +1,13 @@
+{
+  "name": "@openfable/installer",
+  "version": "1.0.0",
+  "description": "Install OpenFable CLI and configure providers (incl. numes.ai)",
+  "bin": {
+    "openfable-install": "./scripts/install.js"
+  },
+  "scripts": {
+    "install": "node scripts/install.js"
+  },
+  "keywords": ["openfable", "ai", "cli", "installer", "numes"],
+  "license": "MIT"
+}

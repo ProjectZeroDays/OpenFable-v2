@@ -335,6 +335,21 @@ git clone https://github.com/xanstomper/OpenFable-Code.git
 cd OpenFable-Code && bun install && cd packages/opencode && bun run build
 ```
 
+### NPM Package Installer (quickest)
+
+```bash
+npm install -g @openfable/installer
+openfable-install
+```
+
+The installer will:
+- install the `openfable` CLI globally via npm/bun
+- add `~/.local/bin` to `PATH` in your shell rc
+- prompt for your numes.ai API key and configure numes.ai as a provider in `~/.openfable/openfable.jsonc`
+- add `NUMES_API_KEY` to `~/.env`
+
+After install, open a new shell and run `openfable`.
+
 ### Requirements
 
 - [Bun](https://bun.sh) runtime (auto-installed by `setup.py`)
