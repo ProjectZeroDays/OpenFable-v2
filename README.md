@@ -430,17 +430,63 @@ See the **Screenshots** section above for APK, Desktop EXE, and Web UI previews.
 
 Run `python3 setup.py` (interactive TUI) to toggle/add more, or edit `~/.openfable/openfable.jsonc` directly.
 
----
+### Exploit Database Search & Custom Exploits
 
-## Usage
+**Exploit Database Search** — Search across multiple CVE and exploit databases:
 
 ```bash
-openfable                          # interactive session (free model auto-selected)
-openfable run "fix failing tests"  # single prompt
-openfable import                   # import Claude Code sessions
-openfable auth login               # login for paid models
-openfable models                   # list available models
+# Search via API
+curl -X POST http://localhost:4096/api/skills/exploit-db/search \
+  -H "Content-Type: application/json" \
+  -d '{"query": "CVE-2024-12345"}'
+
+# Get available sources
+curl http://localhost:4096/api/skills/exploit-db/sources
 ```
+
+**Custom Exploit Creation** — Create custom exploits for your engagements:
+
+```bash
+# Create a custom exploit
+curl -X POST http://localhost:4096/api/skills/exploit-db/custom \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Custom Web Exploit",
+    "type": "web",
+    "target_os": "linux",
+    "target_arch": "x64",
+    "payload": "...",
+    "encoder": "polymorphic"
+  }'
+
+# List all custom exploits
+curl http://localhost:4096/api/skills/exploit-db/custom
+
+# Get specific exploit
+curl http://localhost:4096/api/skills/exploit-db/custom/<exploit-id>
+```
+
+**Supported Exploit Database Sources:**
+- `openrouter` — OpenRouter API (openrouter.ai)
+- `moonshot` — Moonshot AI (api.moonshot.ai)
+- `moonshot-anthropic` — Moonshot Anthropic Compat (api.moonshot.ai/anthropic)
+- `numes` — Numes AI (api.numes.ai)
+- `opencode-inference` — OpenCode Inference (opencode.ai)
+- `nvidia` — NVIDIA (integrate.api.nvidia.com)
+- `venice` — Venice AI (api.venice.ai)
+- `deepseek` — DeepSeek (api.deepseek.com)
+- `gemini` — Google Gemini (generativelanguage.googleapis.com)
+- `anthropic` — Anthropic (api.anthropic.com)
+- `speko` — Speko (router.speko.dev)
+- `xiaomi` — Xiaomi Mimo (token-plan-cn.xiaomimimo.com)
+- `agnes` — Agnes AI (apihub.agnes-ai.com)
+- `abliteration` — Abliteration (api.abliteration.ai)
+- `ollama` — Ollama (localhost:11434)
+- `lmstudio` — LM Studio (localhost:1234)
+
+All providers support configurable API keys, base URLs, and per-provider model lists. Keys are stored in `~/.env` and referenced via `${ENV_VAR}` syntax in `~/.openfable/openfable.jsonc`.
+
+---
 
 ### Model Search
 
@@ -494,9 +540,144 @@ Type `/` in the prompt to search and switch models:
 | `OPENFABLE_DISABLE_GIT` | Skip all git operations |
 | `OPENFABLE_EXPERIMENTAL` | Enable experimental features |
 
+| Self-hosted | Yes | No | No |
+| Open source | Yes | Yes | Yes |
+
 ---
 
-## Why OpenFable > MiMoCode > OpenCode
+### Operation Modes
+
+HIVE supports four operation modes that control stealth, speed, and aggressiveness. Mode changes require Byzantine consensus (2/3 worker majority).
+
+| Mode | Name | Description | Best For |
+|------|------|-------------|----------|
+| `slow` | Quiet/Stealth | Max stealth, 3600s beacon, 3 proxy chains, TOR + DNSrypt | Long-term operations, high-security targets |
+| `medium` | Quick/Careful | Balanced speed/stealth, 600s beacon, 2 proxy chains | Standard engagements, general assessments |
+| `fast` | Visible/Efficient | Rapid execution, visible presence, 120s beacon | Time-sensitive engagements, low-security targets |
+| `aggressive` | Visible/Obvious | Maximum speed, full visibility, 30s beacon, stealth disabled | Red team exercises, CTF competitions |
+
+**Default mode:** `medium`
+
+**Mode switching:** Requires Byzantine consensus. Aggressive mode requires explicit confirmation.
+
+**Configure in:** `~/.openfable/openfable.jsonc` → `operationModes` section, or via `python3 setup.py` (interactive TUI)
+
+---
+
+### Network Tunneling & Anonymity
+
+HIVE supports multiple tunneling options for secure remote access:
+
+| Provider | Type | Best For | Incompatible With |
+|----------|------|----------|-------------------|
+| Tailscale | Mesh VPN | Private network access | Cloudflare Tunnel |
+| OpenTunnel.xyz | Reverse tunnel | Bypassing firewalls | ngrok |
+| Cloudflare Tunnel | Reverse proxy | Web exposure without public IP | Tailscale |
+| ngrok | HTTP/TCP tunnel | Quick public exposure | OpenTunnel.xyz |
+
+**Network Manager** prevents incompatible tunnel provider selection. The AI decision engine recommends optimal settings based on host OS, hardware resources, and network conditions.
+
+**Configure in:** `python3 setup.py` or via `~/.openfable/openfable.jsonc`
+
+**Tailscale:** `sudo tailscale up --authkey <key>`
+**Cloudflare Tunnel:** `cloudflared tunnel --url http://localhost:4096`
+**ngrok:** `ngrok http 4096`
+**OpenTunnel.xyz:** Available via setup.py interactive mode
+
+---
+
+### Network Evasion Agent
+
+The Network Evasion Agent handles identity change, stealth operations, and anonymity management:
+
+**Capabilities:**
+- MAC address spoofing per network interface
+- Hostname rotation on schedule or per session
+- User-Agent rotation per request
+- Proxy chain rotation (Tor → VPN → Proxy)
+- Traffic pattern obfuscation (packet timing, size variation)
+- DNS leak prevention
+- WebRTC leak prevention
+- IPv6 leak prevention
+- Timezone spoofing
+- Language/locale spoofing
+- Canvas fingerprinting protection
+
+**Agent Assignments:**
+- `network-evasion` — Primary identity and stealth management
+- `worker` — All outbound connections through evasion chain
+- `planner` — Stealth operation planning per engagement
+
+**Consensus Workflow:**
+1. Propose Evasion — Agent proposes identity change or stealth operation
+2. Risk Assessment — Evaluate detection risk and operational impact
+3. Byzantine Consensus — 2/3 majority before identity change
+4. Execute — Apply MAC spoofing, hostname rotation, proxy chain
+5. Verify — Confirm anonymity, no leaks, identity isolation
+
+---
+
+### HuggingFace Model Search
+
+Searches HuggingFace for abliterated LLMs (GGUF/MLX formats) compatible with the host device's hardware resources and target OS. Downloads and configures models for execution via built-in Ollama or llama.cpp clients.
+
+**Model Format Compatibility:**
+
+| Format | Best For | Hardware Requirements | OS Support |
+|--------|----------|----------------------|------------|
+| GGUF | llama.cpp, Ollama | CPU + RAM (quantized) | Linux, Windows, macOS |
+| MLX | Apple Silicon | Apple Silicon (M1/M2/M3) | macOS only |
+| GGML | llama.cpp (legacy) | CPU + RAM | Linux, Windows |
+
+**Model Size Recommendations:**
+
+| RAM Available | Recommended Model Size | Quantization |
+|---------------|----------------------|--------------|
+| 8GB | 3B - 7B parameters | Q4_K_M |
+| 16GB | 7B - 14B parameters | Q5_K_M |
+| 32GB+ | 14B - 70B parameters | Q6_K |
+
+---
+
+### Sandbox Environment
+
+Provides an isolated sandbox environment for file testing and malicious file analysis under authorized engagement.
+
+**Capabilities:**
+- Isolated file testing
+- Malware behavior analysis
+- IOC extraction
+- Risk assessment
+- Sandbox deployment
+
+**Agent Assignments:**
+- `sandbox-agent` — Sandbox file testing and malware analysis
+- `retester` — Sandbox result verification and validation
+- `planner` — Sandbox scope and test planning
+
+**Consensus Workflow:**
+1. Propose Test — Worker proposes file for sandbox testing
+2. Safety Review — Verify file is authorized and sandbox is isolated
+3. Byzantine Consensus — 2/3 majority before sandbox deployment
+4. Execute — Queen authorizes sandbox testing
+5. Analyze — Worker studies malicious file behavior
+6. Report — Findings consolidated into shared memory
+
+---
+
+### Custom Tools
+
+OpenFable includes several custom-built tools for offensive security:
+
+| Tool | Description | Supported Formats |
+|------|-------------|-------------------|
+| `hash-cracker` | Cryptographic hash cracking | MD5, SHA1, SHA256, SHA512, NTLM, bcrypt |
+| `port-scanner` | Network port scanning | TCP, UDP, SYN, ACK |
+| `vulnerability-scanner` | Vulnerability scanning | CVE, CVSS scoring |
+| `packet-analyzer` | Network packet analysis | TCP, UDP, ICMP, HTTP |
+
+---
+
 
 | Feature | OpenFable | MiMoCode | OpenCode |
 |---------|-----------|----------|----------|

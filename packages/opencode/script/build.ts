@@ -52,6 +52,8 @@ console.log(`Loaded ${migrations.length} migrations`)
 const singleFlag = process.argv.includes("--single")
 const baselineFlag = process.argv.includes("--baseline")
 const skipInstall = process.argv.includes("--skip-install")
+const linuxOnlyFlag = process.argv.includes("--linux")
+const glibcOnlyFlag = process.argv.includes("--glibc")
 const plugin = createSolidTransformPlugin()
 // const skipEmbedWebUi = process.argv.includes("--skip-embed-web-ui")
 // Web UI temporarily disabled
@@ -164,7 +166,11 @@ const targets = singleFlag
 
       return true
     })
-  : allTargets
+  : allTargets.filter((item) => {
+      if (linuxOnlyFlag && item.os !== "linux") return false
+      if (glibcOnlyFlag && (item.abi !== undefined || item.avx2 === false)) return false
+      return true
+    })
 
 await $`rm -rf dist`
 
