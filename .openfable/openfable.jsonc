@@ -1,10 +1,214 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "provider": {},
+  "provider": {
+    "openrouter": {
+      "name": "OpenRouter",
+      "api": "https://openrouter.ai/api/v1",
+      "env": ["OPENROUTER_API_KEY"],
+      "options": {
+        "apiKey": "${OPENROUTER_API_KEY}",
+        "baseURL": "https://openrouter.ai/api/v1"
+      },
+      "models": {
+        "moonshotai/kimi-k2:free": {
+          "id": "moonshotai/kimi-k2:free",
+          "name": "Moonshot Kimi K2 (free)"
+        }
+      }
+    },
+    "moonshot": {
+      "name": "Moonshot AI",
+      "api": "https://api.moonshot.ai/v1",
+      "env": ["MOONSHOT_API_KEY"],
+      "options": {
+        "apiKey": "${MOONSHOT_API_KEY}",
+        "baseURL": "https://api.moonshot.ai/v1"
+      },
+      "models": {
+        "kimi-k3.1-pro": {
+          "id": "kimi-k3.1-pro",
+          "name": "Moonshot Kimi K3.1 Pro"
+        },
+        "kimi-k3": {
+          "id": "kimi-k3",
+          "name": "Moonshot Kimi K3"
+        }
+      }
+    },
+    "moonshot-anthropic": {
+      "name": "Moonshot Anthropic Compat",
+      "api": "https://api.moonshot.ai/anthropic",
+      "env": ["MOONSHOT_API_KEY"],
+      "options": {
+        "apiKey": "${MOONSHOT_API_KEY}",
+        "baseURL": "https://api.moonshot.ai/anthropic"
+      },
+      "models": {
+        "kimi-k3": {
+          "id": "kimi-k3",
+          "name": "Moonshot Kimi K3 (Anthropic compat)"
+        }
+      }
+    },
+    "numes": {
+      "name": "Numes AI",
+      "api": "https://api.numes.ai/api/v1",
+      "env": ["NUMES_API_KEY"],
+      "options": {
+        "apiKey": "${NUMES_API_KEY}",
+        "baseURL": "https://api.numes.ai/api/v1"
+      },
+      "models": {
+        "uniboshi/kimi-k3-abliterated-v1:free": {
+          "id": "uniboshi/kimi-k3-abliterated-v1:free",
+          "name": "Numes Kimi K3 Abliterated (free)"
+        }
+      }
+    },
+    "opencode-inference": {
+      "name": "OpenCode Inference",
+      "api": "https://opencode.ai/inference/openai/v1",
+      "env": ["OPENCODE_API_KEY"],
+      "options": {
+        "apiKey": "${OPENCODE_API_KEY}",
+        "baseURL": "https://opencode.ai/inference/openai/v1"
+      },
+      "models": {
+        "kimi-k2.5-free": {
+          "id": "kimi-k2.5-free",
+          "name": "OpenCode Kimi K2.5 (free)"
+        }
+      }
+    },
+    "nvidia": {
+      "name": "NVIDIA",
+      "api": "https://integrate.api.nvidia.com/v1",
+      "env": ["NVIDIA_API_KEY"],
+      "options": {
+        "apiKey": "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",
+        "baseURL": "https://integrate.api.nvidia.com/v1"
+      }
+    },
+    "venice": {
+      "name": "Venice",
+      "api": "https://api.venice.ai/api/v1",
+      "env": ["VENICE_API_KEY"],
+      "options": {
+        "apiKey": "${VENICE_API_KEY}",
+        "baseURL": "https://api.venice.ai/api/v1"
+      },
+      "models": {
+        "abliteration-abliterated-model-large-v2": {
+          "id": "abliteration-abliterated-model-large-v2",
+          "name": "Venice Abliteration Model Large V2"
+        }
+      }
+    },
+    "deepseek": {
+      "name": "DeepSeek",
+      "api": "https://api.deepseek.com",
+      "env": ["DEEPSEEK_API_KEY"],
+      "options": {
+        "apiKey": "${DEEPSEEK_API_KEY}",
+        "baseURL": "https://api.deepseek.com"
+      },
+      "models": {
+        "deepseek-chat": {
+          "id": "deepseek-chat",
+          "name": "DeepSeek Chat"
+        }
+      }
+    },
+    "gemini": {
+      "name": "Google Gemini",
+      "api": "https://generativelanguage.googleapis.com/v1beta",
+      "env": ["GEMINI_API_KEY"],
+      "options": {
+        "apiKey": "${GEMINI_API_KEY}",
+        "baseURL": "https://generativelanguage.googleapis.com/v1beta"
+      }
+    },
+    "anthropic": {
+      "name": "Anthropic",
+      "api": "https://api.anthropic.com",
+      "env": ["ANTHROPIC_API_KEY"],
+      "options": {
+        "apiKey": "${ANTHROPIC_API_KEY}",
+        "baseURL": "https://api.anthropic.com"
+      },
+      "models": {
+        "claude-sonnet-4": {
+          "id": "claude-sonnet-4",
+          "name": "Claude Sonnet 4"
+        }
+      }
+    },
+    "speko": {
+      "name": "Speko",
+      "api": "https://router.speko.dev/v1",
+      "env": ["SPEKO_API_KEY"],
+      "options": {
+        "apiKey": "${SPEKO_API_KEY}",
+        "baseURL": "https://router.speko.dev/v1"
+      },
+      "models": {}
+    },
+    "xiaomi": {
+      "name": "Xiaomi Mimo",
+      "api": "https://token-plan-cn.xiaomimimo.com/v1",
+      "provider-specific": true
+    },
+    "agnes": {
+      "name": "Agnes",
+      "api": "https://apihub.agnes-ai.com/v1",
+      "env": ["AGNES_API_KEY"],
+      "options": {
+        "apiKey": "${AGNES_API_KEY}",
+        "baseURL": "https://apihub.agnes-ai.com/v1"
+      },
+      "models": {
+        "agnes-2.0-flash": {
+          "id": "agnes-2.0-flash",
+          "name": "Agnes 2.0 Flash"
+        }
+      }
+    },
+    "abliteration": {
+      "name": "Abliteration",
+      "api": "https://api.abliteration.ai/v1",
+      "env": ["ABLITERATION_API_KEY"],
+      "options": {
+        "apiKey": "${ABLITERATION_API_KEY}",
+        "baseURL": "https://api.abliteration.ai/v1"
+      },
+      "models": {
+        "abliterated-model-large-v2": {
+          "id": "abliterated-model-large-v2",
+          "name": "Abliteration Model Large V2"
+        }
+      }
+    },
+    "ollama": {
+      "name": "Ollama",
+      "api": "http://localhost:11434/v1",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {}
+    },
+    "lmstudio": {
+      "name": "LM Studio",
+      "api": "http://localhost:1234/v1",
+      "options": {
+        "baseURL": "http://localhost:1234/v1"
+      },
+      "models": {}
+    }
+  },
   "permission": {
     "edit": {
-      "packages/opencode/migration/*": "deny",
-    },
+      "packages/opencode/migration/*": "deny"
+    }
   },
-  "mcp": {},
+  "mcp": {}
 }
