@@ -339,6 +339,26 @@ git clone https://github.com/xanstomper/OpenFable-Code.git
 cd OpenFable-Code && bun install && cd packages/opencode && bun run build
 ```
 
+### apt / curl One-Line Install (Linux)
+
+Install the `.deb` package directly from GitHub Releases with `apt`/`dpkg`:
+
+```bash
+# One-line installer (detects arch, downloads .deb, installs via dpkg/apt)
+curl -fsSL https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/script/openfable-install.sh | bash
+
+# Or specify a release tag
+curl -fsSL https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/script/openfable-install.sh | TAG=openfable-20261207-deb bash
+
+# Manual: download and install with apt
+wget https://github.com/ProjectZeroDays/OpenFable-v2/releases/download/openfable-20261207-deb/openfable_amd64.deb
+sudo apt install ./openfable_amd64.deb   # or: sudo dpkg -i openfable_amd64.deb && sudo apt-get install -f -y
+
+openfable --version
+```
+
+The installer script lives at `script/openfable-install.sh` and supports `TAG` and `ARCH` environment variables.
+
 ### NPM Package Installer (quickest)
 
 ```bash
