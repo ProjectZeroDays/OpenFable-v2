@@ -292,6 +292,31 @@ openfable  # connects to mimo-v2.5-free — no configuration needed
 
 ## Installation
 
+### Automated Setup (recommended)
+
+```bash
+git clone https://github.com/xanstomper/OpenFable-Code.git
+cd OpenFable-Code
+python3 setup.py
+```
+
+`setup.py` will:
+- install dependencies/build the CLI (`bun` is installed automatically if missing)
+- install the `openfable` binary to `~/.local/bin/openfable` and add it to `PATH`
+- add an `openfable` shell alias
+- install Tailscale (Linux/macOS/Windows)
+
+Useful options:
+
+```bash
+python3 setup.py --skip-build                  # skip native build (use source launcher)
+python3 setup.py --skip-tailscale              # don't install/configure Tailscale
+python3 setup.py --configure-tailscale --tailscale-ssh
+python3 setup.py --configure-tailscale --tailscale-authkey "$TAILSCALE_AUTHKEY"
+```
+
+After setup, open a new shell (or `source ~/.bashrc`) and run `openfable`.
+
 ### Pre-built Binaries
 
 ```bash
@@ -312,7 +337,8 @@ cd OpenFable-Code && bun install && cd packages/opencode && bun run build
 
 ### Requirements
 
-- [Bun](https://bun.sh) runtime
+- [Bun](https://bun.sh) runtime (auto-installed by `setup.py`)
+- Python 3.8+ (for `setup.py`)
 - Node.js 20+
 
 ---
