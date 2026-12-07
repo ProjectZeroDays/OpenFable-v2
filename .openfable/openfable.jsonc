@@ -210,5 +210,51 @@
       "packages/opencode/migration/*": "deny"
     }
   },
-  "mcp": {}
+  "skills": {
+    "paths": [
+      "./skills/migrate",
+      "./skills/audit",
+      "./skills/release",
+      "./skills/agent-team-orchestration",
+      "./skills/agent-browser",
+      "./skills/agent-autonomy-kit",
+      "./skills/advanced-intel",
+      "./skills/cyber-agents"
+    ]
+  },
+  "agents": {
+    "orchestrator": { "enabled": true, "role": "Task decomposition & routing" },
+    "navigator": { "enabled": true, "role": "Code context & navigation" },
+    "editor": { "enabled": true, "role": "Minimal patch editing" },
+    "verifier": { "enabled": true, "role": "Build/typecheck/lint/test verification" },
+    "critic": { "enabled": true, "role": "Diff review before acceptance" }
+  },
+  "plugin": [
+    "github",
+    "mcp",
+    "slack",
+    "sqlite"
+  ],
+  "mcp": {
+    "filesystem": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "${HOME}"],
+      "enabled": true
+    },
+    "memory": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
+      "enabled": true
+    },
+    "github": {
+      "type": "remote",
+      "url": "https://api.github.com/mcp",
+      "enabled": true
+    },
+    "fetch": {
+      "type": "remote",
+      "url": "https://mcp.fetch.ai/mcp",
+      "enabled": true
+    }
+  }
 }

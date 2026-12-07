@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """
-OpenFable setup script.
+OpenFable TUI Setup / Installer.
 
-- Installs project dependencies and builds the OpenFable CLI
-- Installs a global `openfable` binary on PATH
-- Adds a shell alias for `openfable`
-- Installs and configures Tailscale
-- Interactively collects free-provider API keys (OpenRouter, OpenCode, Numes.ai, Vercel AI Factory, ...)
-  and exports them to ~/.env plus provider config into ~/.openfable/openfable.jsonc
+Interactive terminal installer that:
+- Installs/builds the OpenFable CLI and puts `openfable` on PATH (+ shell alias)
+- Installs/configures Tailscale
+- Requests GitHub PAT and exports GITHUB_PAT to OS-appropriate shell rc
+- Interactive TUI for free-provider API keys (OpenRouter, OpenCode Inference,
+  Numes.ai, Vercel AI Factory) saved to ~/.env + openfable.jsonc
+- Enables extra tools, popular skills, agents, plugins and MCPs to extend
+  OpenFable capabilities in ~/.openfable/openfable.jsonc
+
+Usage:
+  python3 setup.py                 # full interactive TUI
+  python3 setup.py --skip-build    # skip native binary build
+  python3 setup.py --skip-all      # non-interactive, just install binary + PATH
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -82,6 +89,12 @@ def ensure_line(path: Path, line: str, *, marker: str | None = None) -> bool:
     return True
 
 
+def banner() -> None:
+    print("\n" + "=" * 60)
+    print("  OpenFable TUI Setup / Installer")
+    print("=" * 60 + "\n")
+
+
 def ensure_path() -> None:
     LOCAL_BIN.mkdir(parents=True, exist_ok=True)
     export = f'export PATH="{LOCAL_BIN}:$PATH"'
@@ -95,9 +108,9 @@ def ensure_path() -> None:
             if ensure_line(rc, export, marker=str(LOCAL_BIN)):
                 changed.append(str(rc))
     if changed:
-        print(f"Added {LOCAL_BIN} to PATH in: {', '.join(changed)}")
+        print(f"[PATH] Added {LOCAL_BIN} to PATH in: {', '.join(changed)}")
     else:
-        print(f"{LOCAL_BIN} already on PATH in shell rc files")
+        print(f"[PATH] {LOCAL_BIN} already on PATH in shell rc files")
 
 
 def install_alias(launcher: Path) -> None:
@@ -112,15 +125,15 @@ def install_alias(launcher: Path) -> None:
             if ensure_line(rc, alias_line, marker="alias openfable="):
                 changed.append(str(rc))
     if changed:
-        print(f"Added openfable alias in: {', '.join(changed)}")
+        print(f"[ALIAS] Added openfable alias in: {', '.join(changed)}")
     else:
-        print("openfable alias already present")
+        print("[ALIAS] openfable alias already present")
 
 
 def install_bun_if_missing() -> None:
     if have("bun"):
         return
-    print("bun not found; installing bun...")
+    print("[BUN] bun not found; installing bun...")
     if platform.system().lower() == "windows":
         run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", "irm https://bun.sh/install.ps1 | iex"], check=False)
     else:
@@ -133,11 +146,12 @@ def install_bun_if_missing() -> None:
 def build_openfable(*, skip_build: bool) -> Path:
     install_bun_if_missing()
     if not have("bun"):
-        raise SystemExit("bun is required but was not found on PATH after install attempt")
+        raise SystemExit("[BUN] bun is required but was not found on PATH after install attempt")
 
     run(["bun", "install"], cwd=ROOT)
 
     if not skip_build:
+        print("[BUILD] Building OpenFable native binary...")
         run(["bun", "run", "script/build.ts", "--single"], cwd=ROOT / "packages" / "opencode")
 
     dist = ROOT / "packages" / "opencode" / "dist"
@@ -154,7 +168,7 @@ def build_openfable(*, skip_build: bool) -> Path:
     if src_bin.exists():
         return src_bin
 
-    raise SystemExit("Could not locate an openfable binary after build/install")
+    raise SystemExit("[BUILD] Could not locate an openfable binary after build/install")
 
 
 def install_openfable_binary(built: Path) -> Path:
@@ -200,7 +214,7 @@ exec "$BIN" "$@"
         mode = target.stat().st_mode
         target.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    print(f"Installed openfable binary: {target} -> {built}")
+    print(f"[BIN] Installed openfable binary: {target} -> {built}")
     return target
 
 
@@ -279,9 +293,7 @@ def write_env(env: dict[str, str]) -> None:
 def read_config() -> dict:
     if CONFIG_FILE.exists():
         raw = CONFIG_FILE.read_text()
-        # strip // comments for tolerant JSON parse
-        import re as _re
-        cleaned = _re.sub(r"//.*", "", raw)
+        cleaned = re.sub(r"//.*", "", raw)
         try:
             return json.loads(cleaned)
         except json.JSONDecodeError:
@@ -294,12 +306,46 @@ def write_config(config: dict) -> None:
     CONFIG_FILE.write_text(json.dumps(config, indent=2) + "\n")
 
 
-def prompt_provider_keys(system: str) -> dict[str, str]:
-    """Interactive TUI prompt for free provider API keys. Returns collected env vars."""
+# ---------------------------------------------------------------------------
+# TUI helpers
+# ---------------------------------------------------------------------------
+
+def _ask(prompt: str, default: str | None = None) -> str:
+    suffix = f" [{default}]" if default else ""
+    try:
+        return input(f"{prompt}{suffix}: ").strip() or (default or "")
+    except (EOFError, KeyboardInterrupt):
+        print("\n")
+        return default or ""
+
+
+def _ask_hidden(prompt: str) -> str:
+    try:
+        import getpass
+        return getpass.getpass(prompt).strip()
+    except (EOFError, ImportError):
+        return input(prompt).strip()
+
+
+def _confirm(prompt: str, default: bool = True) -> bool:
+    try:
+        ans = input(f"{prompt} [{'Y/n' if default else 'y/N'}]: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("\n")
+        return default
+    if ans == "":
+        return default
+    return ans in {"y", "yes"}
+
+
+def tui_provider_keys(system: str) -> dict[str, str]:
+    """Interactive TUI for free provider API keys."""
     collected: dict[str, str] = {}
     env = read_env()
-    print("\n=== Free AI Provider API Keys ===")
-    print("Press Enter or choose 's' to skip any provider ('I'll set this up later').\n")
+    print("\n" + "-" * 60)
+    print("  Free AI Provider API Keys")
+    print("-" * 60)
+    print("Press Enter or choose 'skip' to defer any provider ('I'll set this up later').\n")
 
     for pid, label, base_url, env_var in FREE_PROVIDERS:
         existing = env.get(env_var)
@@ -308,33 +354,32 @@ def prompt_provider_keys(system: str) -> dict[str, str]:
             collected[env_var] = existing
             continue
 
-        print(f"\n{label} — {base_url}")
-        print(f"  Env var: {env_var}")
-        print("  Options: (k)ey  (s)kip / 'I'll set this up later'")
+        print(f"  {label} — {base_url}")
+        print(f"    Env var: {env_var}")
+        print("    Options: (k)ey   (s)skip / I'll set this up later")
         try:
-            choice = input("  > ").strip().lower()
+            choice = input("    > ").strip().lower()
         except (EOFError, KeyboardInterrupt):
             print("\nSkipping remaining providers.")
             break
 
         if choice in {"s", "skip", "later", ""}:
-            print(f"  Skipped {label}.")
+            print(f"    Skipped {label}.")
             continue
 
         if choice in {"k", "key"}:
             try:
-                import getpass
-                key = getpass.getpass(f"  Enter {label} API key (hidden): ").strip()
-            except (EOFError, ImportError):
-                key = input(f"  Enter {label} API key: ").strip()
+                key = _ask_hidden(f"    Enter {label} API key (hidden): ")
+            except Exception:
+                key = input(f"    Enter {label} API key: ").strip()
             if key:
                 collected[env_var] = key
                 os.environ[env_var] = key
-                print(f"  {label} key saved.")
+                print(f"    {label} key saved.")
             else:
-                print(f"  Empty key; skipped {label}.")
+                print(f"    Empty key; skipped {label}.")
         else:
-            print(f"  Unknown option '{choice}'; skipped {label}.")
+            print(f"    Unknown option '{choice}'; skipped {label}.")
 
     return collected
 
@@ -368,12 +413,118 @@ def apply_provider_config(collected: dict[str, str]) -> None:
     write_config(config)
 
 
+# ---------------------------------------------------------------------------
+# Capabilities: skills / agents / plugins / MCPs / extra tools
+# ---------------------------------------------------------------------------
+
+POPULAR_SKILLS = [
+    ("migrate", "Code migration helper"),
+    ("audit", "Security audit"),
+    ("release", "Release automation"),
+    ("agent-team-orchestration", "Multi-agent team orchestration"),
+    ("agent-browser", "Web browsing agent"),
+    ("agent-autonomy-kit", "Agent autonomy toolkit"),
+    ("advanced-intel", "Advanced intelligence analysis"),
+    ("cyber-agents", "Cybersecurity agents"),
+]
+
+POPULAR_AGENTS = [
+    ("orchestrator", "Task decomposition & routing"),
+    ("navigator", "Code context & navigation"),
+    ("editor", "Minimal patch editing"),
+    ("verifier", "Build/typecheck/lint/test verification"),
+    ("critic", "Diff review before acceptance"),
+]
+
+POPULAR_PLUGINS = [
+    ("github", "GitHub agent & PR management"),
+    ("mcp", "Model Context Protocol client"),
+    ("slack", "Slack integration"),
+    ("sqlite", "Local SQLite tooling"),
+]
+
+POPULAR_MCPS = [
+    ("filesystem", "local", ["npx", "-y", "@modelcontextprotocol/server-filesystem", HOME]),
+    ("memory", "local", ["npx", "-y", "@modelcontextprotocol/server-memory"]),
+    ("github", "remote", "https://api.github.com/mcp"),
+    ("fetch", "remote", "https://mcp.fetch.ai/mcp"),
+]
+
+
+def tui_capabilities(system: str, config: dict) -> dict:
+    """Interactive TUI to enable skills, agents, plugins, MCPs and extra tools."""
+    print("\n" + "-" * 60)
+    print("  Extend Capabilities (skills / agents / plugins / MCPs)")
+    print("-" * 60)
+    print("Enable popular add-ons to extend OpenFable.\n")
+
+    config.setdefault("skills", {})
+    config.setdefault("agents", {})
+    config.setdefault("plugin", [])
+    config.setdefault("mcp", {})
+
+    # Skills
+    if _confirm("Add popular skills?", default=True):
+        skill_paths = config["skills"].setdefault("paths", [])
+        for sid, desc in POPULAR_SKILLS:
+            if _confirm(f"  Enable skill '{sid}' ({desc})?", default=False):
+                skill_paths.append(f"./skills/{sid}")
+        # dedupe
+        config["skills"]["paths"] = list(dict.fromkeys(skill_paths))
+
+    # Agents
+    if _confirm("Enable specialized agents?", default=True):
+        agents = config["agents"]
+        for aid, desc in POPULAR_AGENTS:
+            if _confirm(f"  Enable agent '{aid}' ({desc})?", default=False):
+                agents[aid] = {"enabled": True, "role": desc}
+
+    # Plugins
+    if _confirm("Install popular plugins?", default=True):
+        plugins = config["plugin"]
+        for pdesc, _ in POPULAR_PLUGINS:
+            # avoid duplicates
+            if any((isinstance(p, str) and p == pdesc) or (isinstance(p, list) and p[0] == pdesc) for p in plugins):
+                continue
+            if _confirm(f"  Install plugin '{pdesc}'?", default=False):
+                plugins.append(pdesc)
+
+    # MCPs
+    if _confirm("Configure popular MCP servers?", default=True):
+        mcps = config["mcp"]
+        for mid, mtype, value in POPULAR_MCPS:
+            if mid in mcps:
+                continue
+            if mtype == "local":
+                if _confirm(f"  Add MCP '{mid}' (local)?", default=False):
+                    mcps[mid] = {
+                        "type": "local",
+                        "command": value,
+                        "enabled": True,
+                    }
+            else:
+                if _confirm(f"  Add MCP '{mid}' (remote: {value})?", default=False):
+                    mcps[mid] = {
+                        "type": "remote",
+                        "url": value,
+                        "enabled": True,
+                    }
+
+    # Extra tools
+    print("\n  Extra Tools")
+    print("    - openfable (CLI) — installed above")
+    print("    - tailscale — see Tailscale step below")
+    print("    - bun — runtime (auto-installed if missing)")
+
+    return config
+
+
 def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> None:
     system = platform.system().lower()
     if have("tailscale"):
-        print("tailscale already installed")
+        print("[TAILSCALE] tailscale already installed")
     else:
-        print("Installing Tailscale...")
+        print("[TAILSCALE] Installing Tailscale...")
         if system == "linux":
             run(["bash", "-lc", "curl -fsSL https://tailscale.com/install.sh | sh"], check=True)
         elif system == "darwin":
@@ -382,23 +533,23 @@ def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> Non
                 if not have("tailscale"):
                     run(["brew", "install", "--cask", "tailscale"], check=False)
             else:
-                print("Homebrew not found. Install Tailscale manually: https://tailscale.com/download/mac")
+                print("[TAILSCALE] Homebrew not found. Install Tailscale manually: https://tailscale.com/download/mac")
         elif system == "windows":
             if have("winget"):
                 run(["winget", "install", "-e", "--id", "Tailscale.Tailscale"], check=False)
             elif have("choco"):
                 run(["choco", "install", "tailscale", "-y"], check=False)
             else:
-                print("Install Tailscale manually: https://tailscale.com/download/windows")
+                print("[TAILSCALE] Install Tailscale manually: https://tailscale.com/download/windows")
         else:
-            print(f"Unsupported OS for automatic Tailscale install: {system}")
+            print(f"[TAILSCALE] Unsupported OS for automatic install: {system}")
 
     if not configure:
-        print("Skipping Tailscale configuration (use --configure-tailscale to run 'tailscale up').")
+        print("[TAILSCALE] Skipping Tailscale configuration (use --configure-tailscale to run 'tailscale up').")
         return
 
     if not have("tailscale"):
-        print("tailscale command not found; cannot configure.")
+        print("[TAILSCALE] tailscale command not found; cannot configure.")
         return
 
     cmd = ["tailscale", "up"]
@@ -412,6 +563,7 @@ def install_tailscale(*, configure: bool, authkey: str | None, ssh: bool) -> Non
 
 
 def main() -> None:
+    import argparse
     parser = argparse.ArgumentParser(description="Set up OpenFable and Tailscale")
     parser.add_argument("--skip-build", action="store_true", help="Skip building the native openfable binary")
     parser.add_argument("--skip-tailscale", action="store_true", help="Skip Tailscale installation/configuration")
@@ -422,10 +574,20 @@ def main() -> None:
     parser.add_argument("--github-pat", default=None, help="GitHub PAT (or set GITHUB_PAT/GH_TOKEN env var)")
     parser.add_argument("--skip-github-pat", action="store_true", help="Skip GitHub PAT setup")
     parser.add_argument("--skip-provider-keys", action="store_true", help="Skip interactive free-provider key prompts")
+    parser.add_argument("--skip-capabilities", action="store_true", help="Skip skills/agents/plugins/MCPs TUI")
+    parser.add_argument("--skip-all", action="store_true", help="Non-interactive: just install binary + PATH")
     args = parser.parse_args()
 
-    print("==> OpenFable setup")
-    print(f"Repo: {ROOT}")
+    if args.skip_all:
+        args.skip_build = True
+        args.skip_tailscale = True
+        args.skip_github_pat = True
+        args.skip_provider_keys = True
+        args.skip_capabilities = True
+
+    banner()
+    print("==> OpenFable TUI Setup")
+    print(f"Repo: {ROOT}\n")
 
     built = build_openfable(skip_build=args.skip_build)
     launcher = install_openfable_binary(built)
@@ -436,35 +598,46 @@ def main() -> None:
     system = platform.system().lower()
 
     if not args.skip_github_pat:
+        print("\n" + "-" * 60)
+        print("  GitHub Personal Access Token")
+        print("-" * 60)
         pat = request_github_pat(provided=args.github_pat)
         if pat:
             os.environ["GITHUB_PAT"] = pat
             changed = export_env_var("GITHUB_PAT", pat, system)
             masked = pat[:4] + "…" + pat[-4:] if len(pat) > 8 else "****"
-            print(f"Exported GITHUB_PAT ({masked}) to: {', '.join(changed) if changed else 'already present'}")
+            print(f"[GITHUB_PAT] Exported ({masked}) to: {', '.join(changed) if changed else 'already present'}")
         else:
-            print("No GitHub PAT provided; skipping GITHUB_PAT export.")
+            print("[GITHUB_PAT] No GitHub PAT provided; skipping export.")
 
-    # Free provider key TUI
     if not args.skip_provider_keys:
-        collected = prompt_provider_keys(system)
+        collected = tui_provider_keys(system)
         if collected:
             env = read_env()
             env.update(collected)
             write_env(env)
             apply_provider_config(collected)
-            print(f"\nSaved {len(collected)} provider key(s) to {ENV_FILE} and provider config to {CONFIG_FILE}.")
+            print(f"\n[ENV] Saved {len(collected)} provider key(s) to {ENV_FILE} and provider config to {CONFIG_FILE}.")
         else:
-            print("\nNo provider keys collected.")
+            print("\n[ENV] No provider keys collected.")
+
+    if not args.skip_capabilities:
+        config = read_config()
+        config = tui_capabilities(system, config)
+        write_config(config)
+        print(f"\n[CAP] Capabilities config written to {CONFIG_FILE}.")
 
     if not args.skip_tailscale:
         install_tailscale(configure=args.configure_tailscale, authkey=args.tailscale_authkey, ssh=args.tailscale_ssh)
 
-    print("\nSetup complete.")
+    print("\n" + "=" * 60)
+    print("  Setup complete.")
+    print("=" * 60)
     print("Open a new shell or run: source ~/.bashrc (or your shell rc)")
     print("Then run: openfable")
     if not args.configure_tailscale and not args.skip_tailscale:
         print("To connect Tailscale: sudo tailscale up  (or rerun with --configure-tailscale --tailscale-authkey <key>)")
+    print()
 
 
 if __name__ == "__main__":

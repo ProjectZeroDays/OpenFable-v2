@@ -360,6 +360,34 @@ After install, open a new shell and run `openfable`.
 - Python 3.8+ (for `setup.py`)
 - Node.js 20+
 
+### GUI (Desktop & Web)
+
+OpenFable ships with multiple graphical frontends:
+
+- **Desktop (Electron)** — `packages/desktop` builds a native `.exe` (Windows), `.dmg` (macOS), `.deb`/`.snap` (Linux) with the embedded server bundle and dark UI.
+  ```bash
+  bun --cwd packages/desktop run package:win   # Windows EXE
+  bun --cwd packages/desktop run package:linux # Linux
+  bun --cwd packages/desktop run package:mac   # macOS
+  ```
+- **Web** — `packages/app` is a Vite bundle served by the embedded server at `http://localhost:4096/`.
+  ```bash
+  bun --cwd packages/app run dev
+  ```
+
+See the **Screenshots** section above for APK, Desktop EXE, and Web UI previews.
+
+### Capabilities (skills, agents, plugins, MCPs)
+
+`~/.openfable/openfable.jsonc` is pre-configured with:
+
+- **Skills** (8): migrate, audit, release, agent-team-orchestration, agent-browser, agent-autonomy-kit, advanced-intel, cyber-agents
+- **Agents** (5): orchestrator, navigator, editor, verifier, critic
+- **Plugins** (4): github, mcp, slack, sqlite
+- **MCPs** (4): filesystem, memory, github, fetch
+
+Run `python3 setup.py` (interactive TUI) to toggle/add more, or edit `~/.openfable/openfable.jsonc` directly.
+
 ---
 
 ## Usage
