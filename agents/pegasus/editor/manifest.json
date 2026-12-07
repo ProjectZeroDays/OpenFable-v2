@@ -1,0 +1,31 @@
+{
+    "schemaVersion": "1",
+    "type": "agent",
+    "id": "pegasus-editor",
+    "name": "Pegasus Editor",
+    "version": "1.0.0",
+    "description": "Minimal patch editor that proposes surgical code changes with risk assessment and rollback planning.",
+    "author": {
+        "name": "OpenFable",
+        "url": "https://github.com/ProjectZeroDays/OpenFable-v2"
+    },
+    "license": "MIT",
+    "tags": [
+        "editing",
+        "patching",
+        "refactoring",
+        "pegasus"
+    ],
+    "compatibility": {
+        "openfable": ">=0.2.0",
+        "desktop": ">=0.6.0"
+    },
+    "entry": "AGENT.md",
+    "model": "claude-opus-4-8",
+    "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash"
+    ]
+}

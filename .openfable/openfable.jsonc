@@ -219,7 +219,19 @@
       "./skills/agent-browser",
       "./skills/agent-autonomy-kit",
       "./skills/advanced-intel",
-      "./skills/cyber-agents"
+      "./skills/cyber-agents",
+      "./skills/accessibility-audit",
+      "./skills/api-design",
+      "./skills/backend-architecture",
+      "./skills/frontend-engineer",
+      "./skills/api-key-rotation",
+      "./skills/agent-transcript",
+      "./skills/autonomous-ai-agents",
+      "./skills/data-science",
+      "./skills/security-audit"
+    ],
+    "urls": [
+      "https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/skills/catalog.json"
     ]
   },
   "agents": {
@@ -227,7 +239,12 @@
     "navigator": { "enabled": true, "role": "Code context & navigation" },
     "editor": { "enabled": true, "role": "Minimal patch editing" },
     "verifier": { "enabled": true, "role": "Build/typecheck/lint/test verification" },
-    "critic": { "enabled": true, "role": "Diff review before acceptance" }
+    "critic": { "enabled": true, "role": "Diff review before acceptance" },
+    "pegasus-planner": { "enabled": true, "role": "Pegasus strategic task planner", "type": "pegasus" },
+    "pegasus-navigator": { "enabled": true, "role": "Pegasus code context navigator", "type": "pegasus" },
+    "pegasus-editor": { "enabled": true, "role": "Pegasus patch editor", "type": "pegasus" },
+    "pegasus-verifier": { "enabled": true, "role": "Pegasus build & test verifier", "type": "pegasus" },
+    "pegasus-critic": { "enabled": true, "role": "Pegasus diff reviewer", "type": "pegasus" }
   },
   "plugin": [
     "github",

@@ -1,0 +1,31 @@
+{
+    "schemaVersion": "1",
+    "type": "agent",
+    "id": "pegasus-planner",
+    "name": "Pegasus Planner",
+    "version": "1.0.0",
+    "description": "Strategic task decomposition and high-level planning agent for complex multi-phase projects.",
+    "author": {
+        "name": "OpenFable",
+        "url": "https://github.com/ProjectZeroDays/OpenFable-v2"
+    },
+    "license": "MIT",
+    "tags": [
+        "planning",
+        "strategy",
+        "decomposition",
+        "pegasus"
+    ],
+    "compatibility": {
+        "openfable": ">=0.2.0",
+        "desktop": ">=0.6.0"
+    },
+    "entry": "AGENT.md",
+    "model": "claude-opus-4-8",
+    "tools": [
+        "Read",
+        "Grep",
+        "Bash",
+        "Write"
+    ]
+}

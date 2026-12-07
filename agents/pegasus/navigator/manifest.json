@@ -1,0 +1,31 @@
+{
+    "schemaVersion": "1",
+    "type": "agent",
+    "id": "pegasus-navigator",
+    "name": "Pegasus Navigator",
+    "version": "1.0.0",
+    "description": "Deep code context navigator that finds relevant code, builds context, and maps dependencies across large codebases.",
+    "author": {
+        "name": "OpenFable",
+        "url": "https://github.com/ProjectZeroDays/OpenFable-v2"
+    },
+    "license": "MIT",
+    "tags": [
+        "navigation",
+        "context",
+        "code-search",
+        "pegasus"
+    ],
+    "compatibility": {
+        "openfable": ">=0.2.0",
+        "desktop": ">=0.6.0"
+    },
+    "entry": "AGENT.md",
+    "model": "claude-opus-4-8",
+    "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "LS"
+    ]
+}

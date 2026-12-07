@@ -434,6 +434,10 @@ POPULAR_SKILLS = [
     ("agent-autonomy-kit", "Agent autonomy toolkit"),
     ("advanced-intel", "Advanced intelligence analysis"),
     ("cyber-agents", "Cybersecurity agents"),
+    ("accessibility-audit", "Accessibility audit"),
+    ("api-design", "API design"),
+    ("backend-architecture", "Backend architecture"),
+    ("data-science", "Data science"),
 ]
 
 POPULAR_AGENTS = [
@@ -442,6 +446,11 @@ POPULAR_AGENTS = [
     ("editor", "Minimal patch editing"),
     ("verifier", "Build/typecheck/lint/test verification"),
     ("critic", "Diff review before acceptance"),
+    ("pegasus-planner", "Pegasus strategic task planner"),
+    ("pegasus-navigator", "Pegasus code context navigator"),
+    ("pegasus-editor", "Pegasus patch editor"),
+    ("pegasus-verifier", "Pegasus build & test verifier"),
+    ("pegasus-critic", "Pegasus diff reviewer"),
 ]
 
 POPULAR_PLUGINS = [
@@ -484,8 +493,13 @@ def tui_capabilities(system: str, config: dict) -> dict:
     if _confirm("Enable specialized agents?", default=True):
         agents = config["agents"]
         for aid, desc in POPULAR_AGENTS:
-            if _confirm(f"  Enable agent '{aid}' ({desc})?", default=False):
-                agents[aid] = {"enabled": True, "role": desc}
+            agent_type = "pegasus" if aid.startswith("pegasus-") else "standard"
+            if _confirm(f"  Enable agent '{aid}' ({desc}) [{agent_type}]?", default=False):
+                agents[aid] = {
+                    "enabled": True,
+                    "role": desc,
+                    **({"type": "pegasus"} if agent_type == "pegasus" else {}),
+                }
 
     # Plugins
     if _confirm("Install popular plugins?", default=True):
@@ -523,6 +537,57 @@ def tui_capabilities(system: str, config: dict) -> dict:
     print("    - openfable (CLI) — installed above")
     print("    - tailscale — see Tailscale step below")
     print("    - bun — runtime (auto-installed if missing)")
+
+    return config
+
+
+def convert_config(config: dict) -> dict:
+    """Convert legacy config formats and ensure all sections are properly structured."""
+    # Ensure top-level sections exist
+    config.setdefault("skills", {})
+    config.setdefault("agents", {})
+    config.setdefault("plugin", [])
+    config.setdefault("mcp", {})
+    config.setdefault("permission", {})
+
+    # Convert skills: ensure paths is a list and urls is a list
+    skills = config["skills"]
+    if "paths" in skills and not isinstance(skills["paths"], list):
+        skills["paths"] = [skills["paths"]]
+    skills.setdefault("paths", [])
+    skills.setdefault("urls", [])
+    # dedupe paths
+    skills["paths"] = list(dict.fromkeys(skills["paths"]))
+
+    # Convert agents: ensure each agent has enabled + role, add type for pegasus
+    for aid, ainfo in config["agents"].items():
+        if not isinstance(ainfo, dict):
+            config["agents"][aid] = {"enabled": True, "role": str(ainfo)}
+            ainfo = config["agents"][aid]
+        ainfo.setdefault("enabled", True)
+        ainfo.setdefault("role", aid)
+        if aid.startswith("pegasus-") and "type" not in ainfo:
+            ainfo["type"] = "pegasus"
+
+    # Convert plugins: ensure list of strings
+    plugins = config["plugin"]
+    if isinstance(plugins, dict):
+        config["plugin"] = list(plugins.keys())
+    elif not isinstance(plugins, list):
+        config["plugin"] = []
+    config["plugin"] = list(dict.fromkeys(config["plugin"]))
+
+    # Convert MCPs: ensure each has type, enabled
+    for mid, minfo in config["mcp"].items():
+        if not isinstance(minfo, dict):
+            config["mcp"][mid] = {"type": "remote", "url": str(minfo), "enabled": True}
+            minfo = config["mcp"][mid]
+        minfo.setdefault("enabled", True)
+        if "type" not in minfo:
+            minfo["type"] = "remote" if "url" in minfo else "local"
+
+    # Ensure permission section
+    config["permission"].setdefault("edit", {})
 
     return config
 
@@ -631,6 +696,7 @@ def main() -> None:
 
     if not args.skip_capabilities:
         config = read_config()
+        config = convert_config(config)
         config = tui_capabilities(system, config)
         write_config(config)
         print(f"\n[CAP] Capabilities config written to {CONFIG_FILE}.")

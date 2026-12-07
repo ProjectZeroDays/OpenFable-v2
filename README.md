@@ -315,6 +315,7 @@ python3 setup.py --skip-build                  # skip native build (use source l
 python3 setup.py --skip-tailscale              # don't install/configure Tailscale
 python3 setup.py --skip-provider-keys          # skip free-provider API key prompts
 python3 setup.py --skip-github-pat             # skip GitHub PAT setup
+python3 setup.py --skip-capabilities           # skip skills/agents/plugins/MCPs TUI
 python3 setup.py --configure-tailscale --tailscale-authkey "$TAILSCALE_AUTHKEY"
 python3 setup.py --github-pat "$GITHUB_PAT"    # supply PAT non-interactively
 ```
@@ -401,10 +402,13 @@ See the **Screenshots** section above for APK, Desktop EXE, and Web UI previews.
 
 `~/.openfable/openfable.jsonc` is pre-configured with:
 
-- **Skills** (8): migrate, audit, release, agent-team-orchestration, agent-browser, agent-autonomy-kit, advanced-intel, cyber-agents
-- **Agents** (5): orchestrator, navigator, editor, verifier, critic
+- **Skills** (17): migrate, audit, release, agent-team-orchestration, agent-browser, agent-autonomy-kit, advanced-intel, cyber-agents, accessibility-audit, api-design, backend-architecture, frontend-engineer, api-key-rotation, agent-transcript, autonomous-ai-agents, data-science, security-audit
+- **Skills URL catalog** — `https://raw.githubusercontent.com/ProjectZeroDays/OpenFable-v2/main/skills/catalog.json` (478 skills available)
+- **Agents** (10): orchestrator, navigator, editor, verifier, critic + pegasus-planner, pegasus-navigator, pegasus-editor, pegasus-verifier, pegasus-critic
 - **Plugins** (4): github, mcp, slack, sqlite
 - **MCPs** (4): filesystem, memory, github, fetch
+
+**Pegasus agents** — a specialized agent set (planner, navigator, editor, verifier, critic) with `type: "pegasus"` marker for strategic task decomposition, deep code context, surgical patching, verification loops, and diff review. Manifests live in `agents/pegasus/*/`.
 
 Run `python3 setup.py` (interactive TUI) to toggle/add more, or edit `~/.openfable/openfable.jsonc` directly.
 
